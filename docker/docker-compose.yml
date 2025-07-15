@@ -1,0 +1,69 @@
+services:
+  frontend:
+    build:
+      context: ..
+      dockerfile: ./docker/Dockerfile.frontend
+    ports:
+      - "10.6.4.58:3000:80"
+    depends_on:
+      - backend
+    networks:
+      - appnet
+
+  backend:
+    build:
+      context: ..
+      dockerfile: ./docker/Dockerfile.backend
+    environment:
+      - DATABASE_URL=postgresql://postgres:postgres@db:5432/postgres
+      - REDIS_URL=redis://redis:6379/0
+    ports:
+      - "10.6.4.58:8000:8000"
+    depends_on:
+      - db
+      - redis
+    networks:
+      - appnet
+
+  db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: postgres
+    ports:
+      - "10.6.4.58:5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - appnet
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "10.6.4.58:6379:6379"
+    networks:
+      - appnet
+
+  prometheus:
+    image: prom/prometheus:latest
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+    ports:
+      - "10.6.4.58:9090:9090"
+    networks:
+      - appnet
+
+  grafana:
+    image: grafana/grafana:latest
+    ports:
+      - "10.6.4.58:3001:3000"
+    networks:
+      - appnet
+
+volumes:
+  pgdata:
+
+networks:
+  appnet:
+    driver: bridge

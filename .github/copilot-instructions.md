@@ -1,0 +1,1 @@
+This is a monorepo for a web app with a React/Vite/TypeScript frontend and a FastAPI/Python backend. The backend uses PostgreSQL, Redis, and Prometheus. Each service is containerized (except the ingest worker). Follow the schema and API plan in the project README for all code generation.
