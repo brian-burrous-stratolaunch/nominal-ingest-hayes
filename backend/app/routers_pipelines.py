@@ -1,4 +1,6 @@
-
+from sqlalchemy.orm import Session
+from uuid import UUID
+from typing import List
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from uuid import UUID
@@ -6,17 +8,28 @@ from typing import List
 from app import models_pipelines
 from app.db import get_db
 from app import schemas_pipelines
+from fastapi.responses import JSONResponse
 import os
 import redis.asyncio as redis
 
+
 router = APIRouter(prefix="/pipelines", tags=["pipelines"])
+
+@router.get("/asset_types", response_model=List[str], dependencies=[])
+def get_asset_types():
+    """Return all possible asset types."""
+    return [e.value for e in schemas_pipelines.AssetTypeEnum]
+
+@router.get("/dataset_types", response_model=List[str], dependencies=[])
+def get_dataset_types():
+    """Return all possible dataset types."""
+    return [e.value for e in schemas_pipelines.DatasetTypeEnum]
 
 @router.get("/", response_model=List[schemas_pipelines.PipelineOut])
 def list_pipelines(db: Session = Depends(get_db)):
     return db.query(models_pipelines.Pipeline).all()
 
 @router.post("/", response_model=schemas_pipelines.PipelineOut, status_code=status.HTTP_201_CREATED)
-
 async def create_pipeline(pipeline: schemas_pipelines.PipelineCreate, db: Session = Depends(get_db)):
     db_pipeline = models_pipelines.Pipeline(**pipeline.model_dump())
     db.add(db_pipeline)
@@ -36,7 +49,6 @@ def get_pipeline(pipeline_uuid: UUID, db: Session = Depends(get_db)):
     return pipeline
 
 @router.put("/{pipeline_uuid}", response_model=schemas_pipelines.PipelineOut)
-
 async def update_pipeline(pipeline_uuid: UUID, pipeline: schemas_pipelines.PipelineUpdate, db: Session = Depends(get_db)):
     db_pipeline = db.query(models_pipelines.Pipeline).filter(models_pipelines.Pipeline.pipeline_uuid == pipeline_uuid).first()
     if not db_pipeline:
@@ -52,7 +64,6 @@ async def update_pipeline(pipeline_uuid: UUID, pipeline: schemas_pipelines.Pipel
     return db_pipeline
 
 @router.delete("/{pipeline_uuid}", status_code=status.HTTP_204_NO_CONTENT)
-
 async def delete_pipeline(pipeline_uuid: UUID, db: Session = Depends(get_db)):
     db_pipeline = db.query(models_pipelines.Pipeline).filter(models_pipelines.Pipeline.pipeline_uuid == pipeline_uuid).first()
     if not db_pipeline:

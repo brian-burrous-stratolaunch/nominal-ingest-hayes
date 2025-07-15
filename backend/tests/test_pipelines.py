@@ -115,3 +115,19 @@ def test_delete_pipeline():
     # Confirm deletion
     get_resp = client.get(f"/pipelines/{pipeline_uuid}")
     assert get_resp.status_code == 404
+
+
+def test_get_asset_types():
+    resp = client.get("/pipelines/asset_types")
+    assert resp.status_code == 200
+    data = resp.json()
+    assert isinstance(data, list)
+    assert set(["talon", "roc", "shaker_table", "thermal_chamber"]).issubset(set(data))
+
+
+def test_get_dataset_types():
+    resp = client.get("/pipelines/dataset_types")
+    assert resp.status_code == 200
+    data = resp.json()
+    assert isinstance(data, list)
+    assert set(["tm_iads", "avi_laptop"]).issubset(set(data))
