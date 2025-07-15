@@ -22,6 +22,7 @@ pip-log.txt
 db.sqlite3
 .env
 .env.*
+.pytest_cache
 
 # Docker
 *.pid

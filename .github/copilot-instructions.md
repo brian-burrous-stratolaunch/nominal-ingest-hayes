@@ -1,1 +1,104 @@
-This is a monorepo for a web app with a React/Vite/TypeScript frontend and a FastAPI/Python backend. The backend uses PostgreSQL, Redis, and Prometheus. Each service is containerized (except the ingest worker). Follow the schema and API plan in the project README for all code generation.
+This is a monorepo for a web app with a React/Vite/TypeScript frontend and a FastAPI/Python backend. The backend uses PostgreSQL, Redis, and Prometheus. Each service is containerized (except the ingest worker). Follow the schema below and API plan in the project README for all code generation.
+
+Schema:
+Redone Ingest Web App:
+	- Format:
+		- pipeline_uuid (primary key):
+				- pipeline_name = string
+				- dataset_rid = string
+				- dataset_name = string
+				- source_directory = string
+				- recurring = boolean
+				- archived = boolean
+				- last_ingest_time = datetime
+				- asset_type = enum/string (talon | roc | shaker_table | thermal_chamber | ...)
+				- asset_id = uuid
+					- THIS NEEDS CLARIFICATION
+				- dataset_type = enum/string (tm_iads | avi_laptop | ...)
+	- Frontend:
+		- React (TypeScript)
+		- Vite
+		- MaterialUI
+	- Backend/API:
+		- Python packages: FastAPI, Pydantic, Uvicorn, SQLAlchemy, prometheus_client
+		- ENV variables for database url's
+		- Routes:
+			- SQL:
+				- GET /pipelines
+					- Potentially add filtering?
+				- POST /pipelines
+				- GET /pipelines/{pipeline_uuid}
+				- PUT /pipelines/{pipeline_uuid}
+				- DELETE /pipelines/{pipeline_uuid}
+				- GET /asset_types
+				- GET /dataset_types
+			- Redis:
+				- GET /jobs
+				- POST /jobs
+				- GET /jobs/{job_id}
+				- PUT /jobs/{job_id}
+				- DELETE jobs/{job_id}
+				- GET /ws
+			- Prometheus:
+				- GET /metrics
+			
+	- Database:
+		- PostgreSQL
+	- Message Queue & WebSocket Handler:
+		- Redis (for job queue, pub/sub, and websocket event handling)
+	- Ingest Worker:
+		- iads_parser
+		- prometheus_client (to expose metrics, essentially a GET /metrics endpoint)
+			- Wait for Drake's prometheus logging addition to impl-stratolaunch?
+		- requests
+	- Deployment:
+		- Docker
+		- Docker Compose
+	- Logging:
+		- Prometheus + Grafana
+	- Individual Containers:
+		- Frontend (containerized with Docker Compose)
+		- Backend (containerized with Docker Compose)
+		- Redis (already a container)
+		- PostgreSQL (already a container)
+		- Prometheus (already a container)
+		- Grafana (already a container)
+		- Ingest Worker (moj-util03 is it's container, this is not run with Docker, relies on system dll's)
+	- Bamboo Plan:
+		- Build:
+			- Frontend Build on moj-hyperdb:
+				- Install dependencies (npm ci)
+				- Run tests (npm test)
+				- Build static assets (npm run build)
+				- Archive build artifacts
+			- Backend Build on moj-hyperdb:
+				- Install Python dependencies (pip install -r requirements.txt)
+				- Run backend tests (pytest)
+				- Archive backend artifacts (pytest results)
+			- Worker Build on moj-util03:
+				- Install python dependencies
+				- Run worker tests (pytest)
+				- Archive worker artifacts (pytest results)
+		- Docker:
+			- Build Docker images:
+				- Build images for frontend and backend
+				- Tag images with build number and commit hash
+				- Push images to local Docker registry on moj-hyperdb
+		- Deploy:
+			- Deploy Containers:
+				- Pull latest images from registry
+				- Use docker compose to deploy containers for:
+					- Frontend
+					- Backend
+					- Redis
+					- PostgreSQL
+					- Prometheus
+					- Grafana
+				- Use ssh to trigger remote deployment for:
+					- Ingest Worker
+				- Run health checks to verify deployment
+		- Post-Deploy:
+			- Run integration tests against deployed environment
+		- Separate features:
+			- Automate rollback on failure (on failed build, run the last succesful build)
+			

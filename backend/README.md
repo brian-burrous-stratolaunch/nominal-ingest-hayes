@@ -8,13 +8,28 @@ This is the FastAPI backend for the Nominal Ingest App. It will include:
 - PostgreSQL for persistent storage
 
 ## Setup
-1. Create a virtual environment:
+1. Install [uv](https://github.com/astral-sh/uv) (if not already):
    ```
-   python -m venv .venv
+   pip install uv
    ```
-2. Activate the environment and install dependencies (to be added in requirements.txt).
-3. Configure environment variables for database and Redis URLs.
-4. Run the app:
+2. Install dependencies and create a virtual environment:
+   ```
+   uv venv
+   uv pip install -r requirements.txt
+   ```
+3. Activate the environment:
+   ```
+   # Windows
+   .venv\Scripts\activate
+   # Linux/macOS
+   source .venv/bin/activate
+   ```
+4. Create a `.env` file in the backend directory with the following content:
+   ```env
+   DATABASE_URL=postgresql://postgres:postgres@localhost:5432/postgres
+   REDIS_URL=redis://localhost:6379/0
+   ```
+5. Run the app:
    ```
    uvicorn app.main:app --reload
    ```
