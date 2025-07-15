@@ -1,53 +1,65 @@
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from uuid import UUID
 from typing import List
-from app import models, schemas
-from app.db import SessionLocal
+from app import models_pipelines
+from app.db import get_db
+from app import schemas_pipelines
+import os
+import redis.asyncio as redis
 
 router = APIRouter(prefix="/pipelines", tags=["pipelines"])
 
-def get_db():
-    db = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
-
-@router.get("/", response_model=List[schemas.PipelineOut])
+@router.get("/", response_model=List[schemas_pipelines.PipelineOut])
 def list_pipelines(db: Session = Depends(get_db)):
-    return db.query(models.Pipeline).all()
+    return db.query(models_pipelines.Pipeline).all()
 
-@router.post("/", response_model=schemas.PipelineOut, status_code=status.HTTP_201_CREATED)
-def create_pipeline(pipeline: schemas.PipelineCreate, db: Session = Depends(get_db)):
-    db_pipeline = models.Pipeline(**pipeline.model_dump())
+@router.post("/", response_model=schemas_pipelines.PipelineOut, status_code=status.HTTP_201_CREATED)
+
+async def create_pipeline(pipeline: schemas_pipelines.PipelineCreate, db: Session = Depends(get_db)):
+    db_pipeline = models_pipelines.Pipeline(**pipeline.model_dump())
     db.add(db_pipeline)
     db.commit()
     db.refresh(db_pipeline)
+    # Notify websockets
+    r = await redis.from_url(os.getenv("REDIS_URL", "redis://localhost:6379/0"), decode_responses=True)
+    await r.publish("ws_broadcast", "refresh")
+    await r.close()
     return db_pipeline
 
-@router.get("/{pipeline_uuid}", response_model=schemas.PipelineOut)
+@router.get("/{pipeline_uuid}", response_model=schemas_pipelines.PipelineOut)
 def get_pipeline(pipeline_uuid: UUID, db: Session = Depends(get_db)):
-    pipeline = db.query(models.Pipeline).filter(models.Pipeline.pipeline_uuid == pipeline_uuid).first()
+    pipeline = db.query(models_pipelines.Pipeline).filter(models_pipelines.Pipeline.pipeline_uuid == pipeline_uuid).first()
     if not pipeline:
         raise HTTPException(status_code=404, detail="Pipeline not found")
     return pipeline
 
-@router.put("/{pipeline_uuid}", response_model=schemas.PipelineOut)
-def update_pipeline(pipeline_uuid: UUID, pipeline: schemas.PipelineUpdate, db: Session = Depends(get_db)):
-    db_pipeline = db.query(models.Pipeline).filter(models.Pipeline.pipeline_uuid == pipeline_uuid).first()
+@router.put("/{pipeline_uuid}", response_model=schemas_pipelines.PipelineOut)
+
+async def update_pipeline(pipeline_uuid: UUID, pipeline: schemas_pipelines.PipelineUpdate, db: Session = Depends(get_db)):
+    db_pipeline = db.query(models_pipelines.Pipeline).filter(models_pipelines.Pipeline.pipeline_uuid == pipeline_uuid).first()
     if not db_pipeline:
         raise HTTPException(status_code=404, detail="Pipeline not found")
     for key, value in pipeline.model_dump().items():
         setattr(db_pipeline, key, value)
     db.commit()
     db.refresh(db_pipeline)
+    # Notify websockets
+    r = await redis.from_url(os.getenv("REDIS_URL", "redis://localhost:6379/0"), decode_responses=True)
+    await r.publish("ws_broadcast", "refresh")
+    await r.close()
     return db_pipeline
 
 @router.delete("/{pipeline_uuid}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_pipeline(pipeline_uuid: UUID, db: Session = Depends(get_db)):
-    db_pipeline = db.query(models.Pipeline).filter(models.Pipeline.pipeline_uuid == pipeline_uuid).first()
+
+async def delete_pipeline(pipeline_uuid: UUID, db: Session = Depends(get_db)):
+    db_pipeline = db.query(models_pipelines.Pipeline).filter(models_pipelines.Pipeline.pipeline_uuid == pipeline_uuid).first()
     if not db_pipeline:
         raise HTTPException(status_code=404, detail="Pipeline not found")
     db.delete(db_pipeline)
     db.commit()
+    # Notify websockets
+    r = await redis.from_url(os.getenv("REDIS_URL", "redis://localhost:6379/0"), decode_responses=True)
+    await r.publish("ws_broadcast", "refresh")
+    await r.close()

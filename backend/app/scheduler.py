@@ -4,7 +4,7 @@ from sqlalchemy.orm import sessionmaker
 from redis import Redis
 import rq
 from app.db import engine
-from app.models import Pipeline
+from app.models_pipelines import Pipeline
 
 # Set up Redis connection and RQ queue
 redis_url = os.getenv("REDIS_URL", "redis://localhost:6379/0")
@@ -20,7 +20,7 @@ def enqueue_recurring_pipelines():
     try:
         pipelines = db.query(Pipeline).filter_by(recurring=True, archived=False).all()
         for pipeline in pipelines:
-            queue.enqueue("app.scheduler.process_pipeline", pipeline.pipeline_uuid)
+            queue.enqueue("ingest_worker.process_pipeline", pipeline.pipeline_uuid)
     finally:
         db.close()
 

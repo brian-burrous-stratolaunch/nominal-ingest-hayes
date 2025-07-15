@@ -1,6 +1,7 @@
 import sys
 import os
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
@@ -11,6 +12,7 @@ from app.db import Base
 from app.routers_pipelines import get_db
 from uuid import uuid4
 from datetime import datetime, timezone
+from unittest.mock import AsyncMock, patch
 
 # Set up in-memory SQLite test database with StaticPool
 SQLALCHEMY_DATABASE_URL = "sqlite:///:memory:"
@@ -32,6 +34,24 @@ def override_get_db():
 
 app.dependency_overrides[get_db] = override_get_db
 
+# Patch redis.asyncio.from_url for all tests
+class DummyRedis:
+    async def __aenter__(self):
+        return self
+    async def __aexit__(self, exc_type, exc, tb):
+        pass
+    async def publish(self, *args, **kwargs):
+        return 1
+    async def close(self):
+        pass
+
+@pytest.fixture(autouse=True)
+def patch_redis():
+    async def dummy_from_url(*args, **kwargs):
+        return DummyRedis()
+    with patch("redis.asyncio.from_url", side_effect=dummy_from_url):
+        yield
+
 client = TestClient(app)
 
 # Example pipeline payload
@@ -46,7 +66,8 @@ def example_pipeline_payload():
         "last_ingest_time": datetime.now(timezone.utc).isoformat(),
         "asset_type": "talon",
         "asset_id": str(uuid4()),
-        "dataset_type": "tm_iads"
+        "dataset_type": "tm_iads",
+        "status_type": "queued"
     }
 
 def test_create_and_get_pipeline():

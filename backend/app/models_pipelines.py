@@ -16,6 +16,15 @@ class DatasetTypeEnum(str, enum.Enum):
     avi_laptop = "avi_laptop"
     # Add more as needed
 
+class StatusTypeEnum(str, enum.Enum):
+    running = "running"
+    queued = "queued"
+    ready = "ready"
+    done = "done"
+    error = "error"
+    archived = "archived"
+    # Add more as needed
+
 class Pipeline(Base):
     __tablename__ = "pipelines"
     pipeline_uuid = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -26,6 +35,7 @@ class Pipeline(Base):
     recurring = Column(Boolean, default=False)
     archived = Column(Boolean, default=False)
     last_ingest_time = Column(DateTime, nullable=True)
+    status_type = Column(Enum(StatusTypeEnum), nullable=False)
     asset_type = Column(Enum(AssetTypeEnum), nullable=False)
     asset_id = Column(UUID(as_uuid=True), nullable=False)
     dataset_type = Column(Enum(DatasetTypeEnum), nullable=False)

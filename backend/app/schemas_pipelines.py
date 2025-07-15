@@ -16,6 +16,15 @@ class DatasetTypeEnum(str, enum.Enum):
     avi_laptop = "avi_laptop"
     # Add more as needed
 
+class StatusTypeEnum(str, enum.Enum):
+    running = "running"
+    queued = "queued"
+    ready = "ready"
+    done = "done"
+    error = "error"
+    archived = "archived"
+    # Add more as needed
+
 class PipelineBase(BaseModel):
     pipeline_name: str
     dataset_rid: str
@@ -27,6 +36,7 @@ class PipelineBase(BaseModel):
     asset_type: AssetTypeEnum
     asset_id: UUID
     dataset_type: DatasetTypeEnum
+    status_type: StatusTypeEnum
 
 class PipelineCreate(PipelineBase):
     pass
