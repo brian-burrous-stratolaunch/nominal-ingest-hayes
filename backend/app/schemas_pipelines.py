@@ -22,7 +22,6 @@ class StatusTypeEnum(str, enum.Enum):
     ready = "ready"
     done = "done"
     error = "error"
-    archived = "archived"
     # Add more as needed
 
 class PipelineBase(BaseModel):
@@ -33,6 +32,7 @@ class PipelineBase(BaseModel):
     recurring: bool = False
     archived: bool = False
     last_ingest_time: Optional[datetime] = None
+    last_scan_time: Optional[datetime] = None
     asset_type: AssetTypeEnum
     asset_id: UUID
     dataset_type: DatasetTypeEnum

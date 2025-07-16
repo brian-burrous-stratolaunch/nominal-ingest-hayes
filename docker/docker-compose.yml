@@ -4,7 +4,7 @@ services:
       context: ..
       dockerfile: ./docker/Dockerfile.frontend
     ports:
-      - "10.6.4.58:3000:80"
+      - "0.0.0.0:3000:80"
     depends_on:
       - backend
     networks:
@@ -18,7 +18,7 @@ services:
       - DATABASE_URL=postgresql://postgres:postgres@db:5432/postgres
       - REDIS_URL=redis://redis:6379/0
     ports:
-      - "10.6.4.58:8000:8000"
+      - "0.0.0.0:8000:8000"
     depends_on:
       - db
       - redis
@@ -32,7 +32,7 @@ services:
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: postgres
     ports:
-      - "10.6.4.58:5432:5432"
+      - "0.0.0.0:5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     networks:
@@ -41,7 +41,7 @@ services:
   redis:
     image: redis:7-alpine
     ports:
-      - "10.6.4.58:6379:6379"
+      - "0.0.0.0:6379:6379"
     networks:
       - appnet
 
@@ -50,14 +50,14 @@ services:
     volumes:
       - ./prometheus.yml:/etc/prometheus/prometheus.yml
     ports:
-      - "10.6.4.58:9090:9090"
+      - "0.0.0.0:9090:9090"
     networks:
       - appnet
 
   grafana:
     image: grafana/grafana:latest
     ports:
-      - "10.6.4.58:3001:3000"
+      - "0.0.0.0:3001:3000"
     networks:
       - appnet
 

@@ -10,3 +10,4 @@ pytest
 httpx
 apscheduler
 rq
+psycopg2-binary

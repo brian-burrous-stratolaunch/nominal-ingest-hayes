@@ -1,7 +1,9 @@
 # Backend Dockerfile
 FROM python:3.11-slim
 WORKDIR /app
+ARG BACKEND_ENV_FILE=.env
 COPY ../backend/requirements.txt ./
+COPY ../backend/.env.template $BACKEND_ENV_FILE
 RUN pip install --no-cache-dir -r requirements.txt
 COPY ../backend .
 EXPOSE 8000

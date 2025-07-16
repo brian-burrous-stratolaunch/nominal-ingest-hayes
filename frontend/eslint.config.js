@@ -1,4 +1,3 @@
-
 import js from '@eslint/js'
 import globals from 'globals'
 import reactHooks from 'eslint-plugin-react-hooks'
@@ -17,12 +16,19 @@ export default tseslint.config([
       tseslint.configs.recommended,
       reactHooks.configs['recommended-latest'],
       reactRefresh.configs.vite,
+      ...tseslint.configs.recommendedTypeChecked,
+      // ...tseslint.configs.strictTypeChecked, // Uncomment for stricter rules
+      // ...tseslint.configs.stylisticTypeChecked, // Uncomment for stylistic rules
       reactX.configs['recommended-typescript'],
       reactDom.configs.recommended,
     ],
     languageOptions: {
       ecmaVersion: 2020,
       globals: globals.browser,
+      parserOptions: {
+        project: ['./tsconfig.node.json', './tsconfig.app.json'],
+        tsconfigRootDir: import.meta.dirname,
+      },
     },
   },
 ])

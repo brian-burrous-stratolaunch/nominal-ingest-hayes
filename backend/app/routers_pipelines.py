@@ -13,7 +13,7 @@ import os
 import redis.asyncio as redis
 
 
-router = APIRouter(prefix="/pipelines", tags=["pipelines"])
+router = APIRouter(prefix="/api/pipelines", tags=["pipelines"])
 
 @router.get("/asset_types", response_model=List[str], dependencies=[])
 def get_asset_types():
