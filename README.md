@@ -1,33 +1,68 @@
+
 # Nominal Ingest App Monorepo
 
-This monorepo contains:
+This monorepo contains all code and configuration for the Nominal Ingest App platform:
+
 - **frontend/**: React + Vite + TypeScript + MaterialUI web app
-- **backend/**: FastAPI, SQLAlchemy, Prometheus, Redis, PostgreSQL
-- **docker/**: Docker Compose and containerization for all services
+- **backend/**: FastAPI API, SQLAlchemy ORM, Prometheus metrics, Redis pub/sub, PostgreSQL database
+- **docker/**: Docker Compose and containerization for all services (backend, frontend, db, redis, nginx, prometheus)
 - **.github/**: Copilot instructions and CI/CD config
+
+---
 
 ## Quick Start
 
-### Frontend
-```
+### 1. Frontend
+Runs the web UI locally with hot reload.
+```sh
 cd frontend
 npm install
 npm run dev
+# Visit http://localhost:5173
 ```
 
-### Backend
-```
+### 2. Backend
+Runs the API server locally (requires Python 3.10+).
+```sh
 cd backend
 python -m venv .venv
 .venv\Scripts\activate  # Windows
 pip install -r requirements.txt
 uvicorn app.main:app --reload
+# Visit http://localhost:8000/docs for API docs
 ```
 
-### Docker Compose
-```
+### 3. Docker Compose (Full Stack)
+Runs all services (frontend, backend, db, redis, prometheus, nginx) in containers.
+```sh
 docker compose up --build
+# Visit http://localhost (nginx reverse proxy)
 ```
 
-See each subfolder for more details.
+---
 
+## Useful Commands
+
+### Frontend
+- `npm run build` – Build for production (output in `dist/`)
+- `npm run lint` – Lint code
+
+### Backend
+- `pytest` – Run backend tests
+- `uvicorn app.main:app --reload` – Start API server with hot reload
+
+### Docker
+- `docker compose up --build` – Build and start all services
+- `docker compose down` – Stop all services
+
+---
+
+## Environment Variables
+
+See `.env.example` files in each subfolder for configuration options (API URLs, DB connection, etc).
+
+---
+
+## Monitoring & Metrics
+- Prometheus and Grafana are included in the Docker Compose stack for monitoring.
+- Prometheus config: `docker/prometheus.yml`
