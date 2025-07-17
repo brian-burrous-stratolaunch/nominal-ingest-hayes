@@ -22,12 +22,12 @@ class StatusTypeEnum(str, enum.Enum):
     ready = "ready"
     done = "done"
     error = "error"
+    archived = "archived"
     # Add more as needed
 
 class PipelineBase(BaseModel):
     pipeline_name: str
     dataset_rid: str
-    dataset_name: str
     source_directory: str
     recurring: bool = False
     archived: bool = False

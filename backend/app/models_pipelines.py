@@ -22,6 +22,7 @@ class StatusTypeEnum(str, enum.Enum):
     ready = "ready"
     done = "done"
     error = "error"
+    archived = "archived"
     # Add more as needed
 
 class Pipeline(Base):
@@ -29,7 +30,6 @@ class Pipeline(Base):
     pipeline_uuid = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     pipeline_name = Column(String, nullable=False)
     dataset_rid = Column(String, nullable=False)
-    dataset_name = Column(String, nullable=False)
     source_directory = Column(String, nullable=False)
     recurring = Column(Boolean, default=False)
     archived = Column(Boolean, default=False)
@@ -37,5 +37,5 @@ class Pipeline(Base):
     last_scan_time = Column(DateTime, nullable=True)
     status_type = Column(Enum(StatusTypeEnum), nullable=False)
     asset_type = Column(Enum(AssetTypeEnum), nullable=False)
-    asset_id = Column(UUID(as_uuid=True), nullable=False)
+    asset_id = Column(UUID(as_uuid=True), nullable=False, default=uuid.uuid4)
     dataset_type = Column(Enum(DatasetTypeEnum), nullable=False)

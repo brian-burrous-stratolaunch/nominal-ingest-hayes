@@ -1,0 +1,114 @@
+import { fetchPipelines, updatePipeline, deletePipeline } from '../api/pipelines';
+import { createWebSocket } from '../api/websocket';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
+import { Typography, CircularProgress, Button, Box, Backdrop } from '@mui/material';
+import CreatePipelineDialog from '../dialogs/CreatePipelineDialog';
+import type { Pipeline } from '../types';
+import PipelineSection from './PipelineSection';
+
+const Dashboard: React.FC = () => {
+  const [pipelines, setPipelines] = useState<Pipeline[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [dialogOpen, setDialogOpen] = useState(false);
+
+  const loadPipelines = useCallback(() => {
+    setLoading(true);
+    fetchPipelines().then((data) => {
+      setPipelines(Array.isArray(data) ? data : []);
+      setLoading(false);
+    });
+  }, []);
+
+
+  // Send a refresh message to the WebSocket server
+  const sendRefresh = useCallback(() => {
+    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+      wsRef.current.send('refresh');
+    }
+  }, []);
+
+  // Archive handler
+  const handleArchive = async (pipeline: Pipeline) => {
+    await updatePipeline(pipeline.pipeline_uuid, pipeline);
+    loadPipelines();
+    sendRefresh();
+  };
+
+  // Delete handler
+  const handleDelete = async (pipeline: Pipeline) => {
+    await deletePipeline(pipeline.pipeline_uuid);
+    loadPipelines();
+    sendRefresh();
+  };
+
+  // Modify handler (placeholder)
+  const handleModify = (pipeline: Pipeline) => {
+    // TODO: Open modify dialog
+    // For now, just a placeholder
+    alert(`Modify pipeline: ${pipeline.pipeline_name}`);
+  };
+
+  // WebSocket setup for real-time refresh
+  const wsRef = useRef<WebSocket | null>(null);
+
+  useEffect(() => {
+    loadPipelines();
+    wsRef.current = createWebSocket((data) => {
+      if (data === 'refresh') {
+        loadPipelines();
+      }
+    });
+    return () => {
+      wsRef.current?.close();
+    };
+  }, [loadPipelines]);
+
+
+  // Loading spinner overlay
+  const loadingSpinner = (
+    <Backdrop open={loading} sx={{ color: '#fff', zIndex: (theme) => theme.zIndex.drawer + 1 }}>
+      <CircularProgress color="inherit" />
+    </Backdrop>
+  );
+
+  const active = pipelines.filter((p) => !p.archived);
+  const archived = pipelines.filter((p) => p.archived);
+
+  return (
+    <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'flex-start', width: '100%', pl: { xs: 2, sm: 4, md: 8 }, mr: 'auto', py: 4, boxSizing: 'border-box' }}>
+      {loadingSpinner}
+      <Typography variant="h3" gutterBottom align="left" sx={{ fontWeight: 700, mb: 3, pl: 0, mr: 'auto' }}>
+        Nominal Ingest Dashboard
+      </Typography>
+      <Box sx={{ display: 'flex', justifyContent: 'flex-start', mb: 2, pl: 0, mr: 'auto' }}>
+        <Button variant="contained" size="large" onClick={() => setDialogOpen(true)}>
+          Create Pipeline
+        </Button>
+      </Box>
+      <CreatePipelineDialog
+        open={dialogOpen}
+        onClose={() => setDialogOpen(false)}
+        onCreated={() => {
+          loadPipelines();
+          sendRefresh();
+        }}
+      />
+      <PipelineSection
+        title="Active Pipelines"
+        pipelines={active}
+        onArchive={handleArchive}
+        onDelete={handleDelete}
+        onModify={handleModify}
+      />
+      <PipelineSection
+        title="Archived Pipelines"
+        pipelines={archived}
+        onArchive={handleArchive}
+        onDelete={handleDelete}
+        onModify={handleModify}
+      />
+    </Box>
+  );
+};
+
+export default Dashboard;

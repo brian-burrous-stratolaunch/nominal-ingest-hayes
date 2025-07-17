@@ -59,7 +59,6 @@ def example_pipeline_payload():
     return {
         "pipeline_name": "Test Pipeline",
         "dataset_rid": "RID123",
-        "dataset_name": "Test Dataset",
         "source_directory": "/data/source",
         "recurring": True,
         "archived": False,
