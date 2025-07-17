@@ -1,7 +1,8 @@
 import { fetchPipelines, updatePipeline, deletePipeline } from '../api/pipelines';
 import { createWebSocket } from '../api/websocket';
 import React, { useEffect, useState, useCallback, useRef } from 'react';
-import { Typography, CircularProgress, Button, Box, Backdrop } from '@mui/material';
+import { Typography, CircularProgress, Button, Box, Backdrop, Snackbar } from '@mui/material';
+import Alert from './Alert';
 import CreatePipelineDialog from '../dialogs/CreatePipelineDialog';
 import type { Pipeline } from '../types';
 import PipelineSection from './PipelineSection';
@@ -10,13 +11,23 @@ const Dashboard: React.FC = () => {
   const [pipelines, setPipelines] = useState<Pipeline[]>([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [errorOpen, setErrorOpen] = useState(false);
 
   const loadPipelines = useCallback(() => {
     setLoading(true);
-    fetchPipelines().then((data) => {
-      setPipelines(Array.isArray(data) ? data : []);
-      setLoading(false);
-    });
+    setError(null);
+    fetchPipelines()
+      .then((data) => {
+        setPipelines(Array.isArray(data) ? data : []);
+        setLoading(false);
+      })
+      .catch((err) => {
+        const msg = err?.response?.data?.detail || err?.message || 'Failed to load pipelines. Please try again.';
+        setError(msg);
+        setErrorOpen(true);
+        setLoading(false);
+      });
   }, []);
 
 
@@ -29,23 +40,44 @@ const Dashboard: React.FC = () => {
 
   // Archive handler
   const handleArchive = async (pipeline: Pipeline) => {
-    await updatePipeline(pipeline.pipeline_uuid, pipeline);
-    loadPipelines();
-    sendRefresh();
+    setError(null);
+    try {
+      await updatePipeline(pipeline.pipeline_uuid, pipeline);
+      loadPipelines();
+      sendRefresh();
+    } catch (err: any) {
+      const msg = err?.response?.data?.detail || err?.message || 'Failed to archive pipeline. Please try again.';
+      setError(msg);
+      setErrorOpen(true);
+    }
   };
 
   // Delete handler
   const handleDelete = async (pipeline: Pipeline) => {
-    await deletePipeline(pipeline.pipeline_uuid);
-    loadPipelines();
-    sendRefresh();
+    setError(null);
+    try {
+      await deletePipeline(pipeline.pipeline_uuid);
+      loadPipelines();
+      sendRefresh();
+    } catch (err: any) {
+      const msg = err?.response?.data?.detail || err?.message || 'Failed to delete pipeline. Please try again.';
+      setError(msg);
+      setErrorOpen(true);
+    }
   };
 
   // Modify handler (placeholder)
   const handleModify = (pipeline: Pipeline) => {
     // TODO: Open modify dialog
     // For now, just a placeholder
-    alert(`Modify pipeline: ${pipeline.pipeline_name}`);
+    setError(null);
+    try {
+      alert(`Modify pipeline: ${pipeline.pipeline_name}`);
+    } catch (err: any) {
+      const msg = err?.response?.data?.detail || err?.message || 'Failed to modify pipeline.';
+      setError(msg);
+      setErrorOpen(true);
+    }
   };
 
   // WebSocket setup for real-time refresh
@@ -77,6 +109,16 @@ const Dashboard: React.FC = () => {
   return (
     <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'flex-start', width: '100%', pl: { xs: 2, sm: 4, md: 8 }, mr: 'auto', py: 4, boxSizing: 'border-box' }}>
       {loadingSpinner}
+      <Snackbar
+        open={errorOpen && !!error}
+        autoHideDuration={6000}
+        onClose={() => setErrorOpen(false)}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+      >
+        <Alert onClose={() => setErrorOpen(false)} severity="error" sx={{ width: '100%' }}>
+          {error}
+        </Alert>
+      </Snackbar>
       <Typography variant="h3" gutterBottom align="left" sx={{ fontWeight: 700, mb: 3, pl: 0, mr: 'auto' }}>
         Nominal Ingest Dashboard
       </Typography>

@@ -27,7 +27,22 @@ def get_dataset_types():
 
 @router.get("/", response_model=List[schemas_pipelines.PipelineOut])
 def list_pipelines(db: Session = Depends(get_db)):
-    return db.query(models_pipelines.Pipeline).all()
+    # Custom status order: running, queued, ready, done, error, then others
+    status_order = [
+        "running",
+        "queued",
+        "ready",
+        "done",
+        "error"
+    ]
+    pipelines = db.query(models_pipelines.Pipeline).all()
+    def status_sort_key(p: models_pipelines.Pipeline):
+        try:
+            return status_order.index(p.status_type.value)
+        except ValueError:
+            return len(status_order)
+    pipelines_sorted = sorted(pipelines, key=status_sort_key)
+    return pipelines_sorted
 
 @router.post("/", response_model=schemas_pipelines.PipelineOut, status_code=status.HTTP_201_CREATED)
 async def create_pipeline(pipeline: schemas_pipelines.PipelineCreate, db: Session = Depends(get_db)):
