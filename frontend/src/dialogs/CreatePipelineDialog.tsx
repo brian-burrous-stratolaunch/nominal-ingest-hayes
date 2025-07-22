@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import type { SelectChangeEvent } from '@mui/material/Select';
 import { Dialog, DialogTitle, DialogContent, DialogActions, Button, TextField, Checkbox, FormControlLabel, MenuItem, Select, InputLabel, FormControl } from '@mui/material';
-import { createPipeline } from '../api/createPipeline';
-import type { CreatePipelineInput } from '../api/createPipeline';
+import { createPipeline } from '../api/pipelines';
+import type { CreatePipelineInput } from '../api/pipelines';
 
 interface Props {
   open: boolean;
@@ -32,7 +32,7 @@ const CreatePipelineDialog: React.FC<Props> = ({ open, onClose, onCreated }) => 
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value, type, checked } = e.target;
-    setForm(f => ({
+    setForm((f: CreatePipelineInput) => ({
       ...f,
       [name]: type === 'checkbox' ? checked : value,
     }));
@@ -40,7 +40,7 @@ const CreatePipelineDialog: React.FC<Props> = ({ open, onClose, onCreated }) => 
 
   const handleSelectChange = (e: SelectChangeEvent<string>) => {
     const { name, value } = e.target;
-    setForm(f => ({
+    setForm((f: CreatePipelineInput) => ({
       ...f,
       [name!]: value,
     }));

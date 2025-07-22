@@ -1,0 +1,7 @@
+nominal
+redis
+requests
+pathlib
+numpy
+pandas
+pywin32
