@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import type { SelectChangeEvent } from '@mui/material/Select';
 import { Dialog, DialogTitle, DialogContent, DialogActions, Button, TextField, Checkbox, FormControlLabel, MenuItem, Select, InputLabel, FormControl } from '@mui/material';
-import type { CreatePipelineInput } from '../api/createPipeline';
+import type { CreatePipelineInput } from '../api/pipelines';
 
 interface Props {
   open: boolean;
