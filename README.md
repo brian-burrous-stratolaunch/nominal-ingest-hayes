@@ -70,7 +70,7 @@ docker compose up --build
 
 ## Environment Variables
 
-See `.env.example` files in each subfolder for configuration options (API URLs, DB connection, etc).
+See `.env.template` files in each subfolder for configuration options (API URLs, DB connection, etc).
 
 ---
 
