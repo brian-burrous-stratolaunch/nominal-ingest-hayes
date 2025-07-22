@@ -6,11 +6,22 @@ This monorepo contains all code and configuration for the Nominal Ingest App pla
 - **frontend/**: React + Vite + TypeScript + MaterialUI web app
 - **backend/**: FastAPI API, SQLAlchemy ORM, Prometheus metrics, Redis pub/sub, PostgreSQL database
 - **docker/**: Docker Compose and containerization for all services (backend, frontend, db, redis, nginx, prometheus)
+- **ingest_agent/**: Python script that processes the Redis job queue and extracts/processes/ingest data into Nominal
 - **.github/**: Copilot instructions and CI/CD config
 
 ---
 
 ## Quick Start
+
+### 0. Ingest Agent
+Handles ingestion of data files and parsing utilities.
+Located in `ingest_agent/`.
+To run the agent:
+```sh
+cd ingest_agent
+python NominalIngestAgent.py
+# See ingest_agent/README.md for details and options
+```
 
 ### 1. Frontend
 Runs the web UI locally with hot reload.
