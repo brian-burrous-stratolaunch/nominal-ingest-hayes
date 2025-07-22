@@ -1,6 +1,7 @@
 import { fetchPipelines, updatePipeline, deletePipeline } from '../api/pipelines';
 import { createWebSocket } from '../api/websocket';
 import React, { useEffect, useState, useCallback, useRef } from 'react';
+import ModifyPipelineDialog from '../dialogs/ModifyPipelineDialog';
 import { Typography, CircularProgress, Button, Box, Backdrop, Snackbar } from '@mui/material';
 import Alert from './Alert';
 import CreatePipelineDialog from '../dialogs/CreatePipelineDialog';
@@ -67,12 +68,21 @@ const Dashboard: React.FC = () => {
   };
 
   // Modify handler (placeholder)
+  const [modifyDialogOpen, setModifyDialogOpen] = useState(false);
+  const [selectedPipeline, setSelectedPipeline] = useState<Pipeline | null>(null);
+
   const handleModify = (pipeline: Pipeline) => {
-    // TODO: Open modify dialog
-    // For now, just a placeholder
+    setSelectedPipeline(pipeline);
+    setModifyDialogOpen(true);
+  };
+
+  const handleModified = async (updated: any) => {
     setError(null);
     try {
-      alert(`Modify pipeline: ${pipeline.pipeline_name}`);
+      // Call backend API to update pipeline
+      await updatePipeline(selectedPipeline!.pipeline_uuid, updated);
+      loadPipelines();
+      sendRefresh();
     } catch (err: any) {
       const msg = err?.response?.data?.detail || err?.message || 'Failed to modify pipeline.';
       setError(msg);
@@ -149,6 +159,14 @@ const Dashboard: React.FC = () => {
         onDelete={handleDelete}
         onModify={handleModify}
       />
+      {selectedPipeline && (
+        <ModifyPipelineDialog
+          open={modifyDialogOpen}
+          onClose={() => setModifyDialogOpen(false)}
+          pipeline={selectedPipeline}
+          onModified={handleModified}
+        />
+      )}
     </Box>
   );
 };

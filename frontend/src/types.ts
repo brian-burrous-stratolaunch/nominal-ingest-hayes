@@ -3,6 +3,7 @@
 export interface Pipeline {
   pipeline_uuid: string;
   pipeline_name: string;
+  dataset_rid: string;
   source_directory: string;
   recurring: boolean;
   archived: boolean;

@@ -68,6 +68,8 @@ async def update_pipeline(pipeline_uuid: UUID, pipeline: schemas_pipelines.Pipel
     db_pipeline = db.query(models_pipelines.Pipeline).filter(models_pipelines.Pipeline.pipeline_uuid == pipeline_uuid).first()
     if not db_pipeline:
         raise HTTPException(status_code=404, detail="Pipeline not found")
+    if db_pipeline.status_type in ["queued", "running"]:
+        raise HTTPException(status_code=400, detail="Cannot modify a queued or running pipeline.")
     for key, value in pipeline.model_dump().items():
         setattr(db_pipeline, key, value)
     db.commit()
@@ -83,6 +85,8 @@ async def delete_pipeline(pipeline_uuid: UUID, db: Session = Depends(get_db)):
     db_pipeline = db.query(models_pipelines.Pipeline).filter(models_pipelines.Pipeline.pipeline_uuid == pipeline_uuid).first()
     if not db_pipeline:
         raise HTTPException(status_code=404, detail="Pipeline not found")
+    if db_pipeline.status_type in ["queued", "running"]:
+        raise HTTPException(status_code=400, detail="Cannot delete a queued or running pipeline.")
     db.delete(db_pipeline)
     db.commit()
     # Notify websockets

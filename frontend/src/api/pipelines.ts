@@ -1,7 +1,7 @@
 import axios from 'axios';
 import type { Pipeline } from '../types';
 
-const apiUrl = import.meta.env.VITE_API_URL;
+export const apiUrl = import.meta.env.VITE_API_URL;
 
 // Fetch pipelines
 export const fetchPipelines = async (): Promise<Pipeline[]> => {
