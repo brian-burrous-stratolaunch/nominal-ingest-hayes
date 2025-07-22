@@ -35,9 +35,7 @@ def monitor_redis_queue(redis_url="redis://localhost:6379/0", queue_name="rq:que
     Each job should be a JSON string with at least:
       - source_dir: (str) Path to the ingest directory
       - dataset_rid: (str) Nominal dataset RID
-      - profile: (str, optional) Nominal profile name (default: 'stratolaunch')
-      - compression_level: (int, optional)
-      - recurring: (bool, optional)
+      - poll_interval: (int) How often to poll the queue (default 5 seconds)
     After ingest, sets pipeline status to 'Done' (if not recurring) or 'Ready' (if recurring).
     """
     logger = logging.getLogger("IadsExtractor.Monitor")
