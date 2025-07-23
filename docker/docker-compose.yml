@@ -4,7 +4,7 @@ services:
       context: ..
       dockerfile: ./docker/Dockerfile.frontend
     ports:
-      - "0.0.0.0:3000:80"
+      - "0.0.0.0:2999:80"
     depends_on:
       - backend
     networks:
@@ -57,7 +57,7 @@ services:
   grafana:
     image: grafana/grafana:latest
     ports:
-      - "0.0.0.0:3001:3000"
+      - "0.0.0.0:3000:3000"
     networks:
       - appnet
 

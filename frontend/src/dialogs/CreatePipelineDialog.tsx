@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Dialog, DialogTitle, DialogContent, DialogActions, Button, TextField, Checkbox, FormControlLabel } from '@mui/material';
+import { Dialog, DialogTitle, DialogContent, DialogActions, Button, TextField, Checkbox, FormControlLabel, CircularProgress } from '@mui/material';
 import Autocomplete from '@mui/material/Autocomplete';
 import { createPipeline } from '../api/pipelines';
 import type { CreatePipelineInput } from '../api/pipelines';
@@ -79,8 +79,23 @@ const CreatePipelineDialog: React.FC<Props> = ({ open, onClose, onCreated }) => 
           getOptionLabel={option => option.name ? `${option.name} (${option.rid})` : option.rid}
           value={datasets.find(ds => ds.rid === form.dataset_rid) || null}
           onChange={(_, value) => setForm(f => ({ ...f, dataset_rid: value ? value.rid : '' }))}
+          loading={loading}
           renderInput={params => (
-            <TextField {...params} label="Dataset" margin="dense" fullWidth />
+            <TextField
+              {...params}
+              label="Dataset"
+              margin="dense"
+              fullWidth
+              InputProps={{
+                ...params.InputProps,
+                endAdornment: (
+                  <>
+                    {loading ? <CircularProgress color="inherit" size={20} /> : null}
+                    {params.InputProps.endAdornment}
+                  </>
+                ),
+              }}
+            />
           )}
         />
         <TextField
