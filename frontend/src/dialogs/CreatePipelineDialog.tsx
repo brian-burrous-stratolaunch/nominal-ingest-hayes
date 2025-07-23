@@ -24,7 +24,8 @@ const CreatePipelineDialog: React.FC<Props> = ({ open, onClose, onCreated }) => 
   const [assetTypes, setAssetTypes] = useState<string[]>([]);
   const [datasetTypes, setDatasetTypes] = useState<string[]>([]);
   const [datasets, setDatasets] = useState<Dataset[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(false); // for form submission
+  const [datasetsLoading, setDatasetsLoading] = useState(false); // for datasets fetch
 
   useEffect(() => {
     if (!open) return;
@@ -32,7 +33,11 @@ const CreatePipelineDialog: React.FC<Props> = ({ open, onClose, onCreated }) => 
       fetchAssetTypes().then(setAssetTypes);
       fetchDatasetTypes().then(setDatasetTypes);
     });
-    fetchDatasets().then(setDatasets).catch(() => setDatasets([]));
+    setDatasetsLoading(true);
+    fetchDatasets()
+      .then(setDatasets)
+      .catch(() => setDatasets([]))
+      .finally(() => setDatasetsLoading(false));
   }, [open]);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -79,7 +84,7 @@ const CreatePipelineDialog: React.FC<Props> = ({ open, onClose, onCreated }) => 
           getOptionLabel={option => option.name ? `${option.name} (${option.rid})` : option.rid}
           value={datasets.find(ds => ds.rid === form.dataset_rid) || null}
           onChange={(_, value) => setForm(f => ({ ...f, dataset_rid: value ? value.rid : '' }))}
-          loading={loading}
+          loading={datasetsLoading}
           renderInput={params => (
             <TextField
               {...params}
@@ -90,7 +95,7 @@ const CreatePipelineDialog: React.FC<Props> = ({ open, onClose, onCreated }) => 
                 ...params.InputProps,
                 endAdornment: (
                   <>
-                    {loading ? <CircularProgress color="inherit" size={20} /> : null}
+                    {datasetsLoading ? <CircularProgress color="inherit" size={20} /> : null}
                     {params.InputProps.endAdornment}
                   </>
                 ),

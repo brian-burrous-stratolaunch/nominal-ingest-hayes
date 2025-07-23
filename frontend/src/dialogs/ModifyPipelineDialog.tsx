@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Dialog, DialogTitle, DialogContent, DialogActions, Button, TextField, Checkbox, FormControlLabel } from '@mui/material';
+import { Dialog, DialogTitle, DialogContent, DialogActions, Button, TextField, Checkbox, FormControlLabel, CircularProgress } from '@mui/material';
 import Autocomplete from '@mui/material/Autocomplete';
 import type { CreatePipelineInput } from '../api/pipelines';
 import { fetchDatasets } from '../api/datasets';
@@ -18,6 +18,7 @@ const ModifyPipelineDialog: React.FC<Props> = ({ open, onClose, pipeline, onModi
   const [datasetTypes, setDatasetTypes] = useState<string[]>([]);
   const [datasets, setDatasets] = useState<Dataset[]>([]);
   const [loading, setLoading] = useState(false);
+  const [datasetsLoading, setDatasetsLoading] = useState(false);
 
   useEffect(() => {
     setForm(pipeline);
@@ -29,7 +30,11 @@ const ModifyPipelineDialog: React.FC<Props> = ({ open, onClose, pipeline, onModi
       fetchAssetTypes().then(setAssetTypes);
       fetchDatasetTypes().then(setDatasetTypes);
     });
-    fetchDatasets().then(setDatasets).catch(() => setDatasets([]));
+    setDatasetsLoading(true);
+    fetchDatasets()
+      .then(setDatasets)
+      .catch(() => setDatasets([]))
+      .finally(() => setDatasetsLoading(false));
   }, [open]);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -67,8 +72,23 @@ const ModifyPipelineDialog: React.FC<Props> = ({ open, onClose, pipeline, onModi
           getOptionLabel={option => option.name ? `${option.name} (${option.rid})` : option.rid}
           value={datasets.find(ds => ds.rid === form.dataset_rid) || null}
           onChange={(_, value) => setForm(f => ({ ...f, dataset_rid: value ? value.rid : '' }))}
+          loading={datasetsLoading}
           renderInput={params => (
-            <TextField {...params} label="Dataset" margin="dense" fullWidth />
+            <TextField
+              {...params}
+              label="Dataset"
+              margin="dense"
+              fullWidth
+              InputProps={{
+                ...params.InputProps,
+                endAdornment: (
+                  <>
+                    {datasetsLoading ? <CircularProgress color="inherit" size={20} /> : null}
+                    {params.InputProps.endAdornment}
+                  </>
+                ),
+              }}
+            />
           )}
         />
         <TextField
