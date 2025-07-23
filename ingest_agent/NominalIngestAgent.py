@@ -27,7 +27,7 @@ from iads_parser.extractor import IadsExtractor
 import redis
 import requests
 
-def monitor_redis_queue(redis_url="redis://localhost:6380/0", queue_name="rq:queue:pipelines", poll_interval=5):
+def monitor_redis_queue(redis_url="redis://localhost:6379/0", queue_name="rq:queue:pipelines", poll_interval=5):
     """
     NominalIngestAgent: Automated Ingest Job Processor for Nominal (Redis Queue Version)
     -----------------------------------------------------------------

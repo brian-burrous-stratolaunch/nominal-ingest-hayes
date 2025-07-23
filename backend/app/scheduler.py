@@ -7,7 +7,7 @@ from app.db import engine
 from app.models_pipelines import Pipeline
 
 # Set up Redis connection and RQ queue
-redis_url = os.getenv("REDIS_URL", "redis://localhost:6380/0")
+redis_url = os.getenv("REDIS_URL", "redis://localhost:6379/0")
 redis_conn = Redis.from_url(redis_url)
 queue = rq.Queue("pipelines", connection=redis_conn)
 

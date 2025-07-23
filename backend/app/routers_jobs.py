@@ -10,7 +10,7 @@ from app.models_pipelines import Pipeline, StatusTypeEnum
 router = APIRouter(prefix="/api/jobs", tags=["jobs"])
 
 # Set up Redis connection and RQ queue (sync for RQ, async for ws notification)
-redis_url = os.getenv("REDIS_URL", "redis://localhost:6380/0")
+redis_url = os.getenv("REDIS_URL", "redis://localhost:6379/0")
 from redis import Redis
 redis_conn = Redis.from_url(redis_url)
 queue = rq.Queue("pipelines", connection=redis_conn)
