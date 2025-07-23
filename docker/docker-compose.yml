@@ -15,7 +15,7 @@ services:
       context: ..
       dockerfile: ./docker/Dockerfile.backend
     environment:
-      - DATABASE_URL=postgresql://postgres:postgres@db:5432/postgres
+      - DATABASE_URL=postgresql://postgres:postgres@db:5433/postgres
       - REDIS_URL=redis://redis:6380/0
     ports:
       - "0.0.0.0:8000:8000"
@@ -32,7 +32,7 @@ services:
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: postgres
     ports:
-      - "0.0.0.0:5432:5432"
+      - "0.0.0.0:5433:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     networks:

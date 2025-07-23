@@ -26,7 +26,7 @@ This is the FastAPI backend for the Nominal Ingest App. It will include:
    ```
 4. Create a `.env` file in the backend directory with the following content:
    ```env
-   DATABASE_URL=postgresql://postgres:postgres@localhost:5432/postgres
+   DATABASE_URL=postgresql://postgres:postgres@localhost:5433/postgres
    REDIS_URL=redis://localhost:6380/0
    ```
 5. Run the app:
