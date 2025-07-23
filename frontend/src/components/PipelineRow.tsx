@@ -27,7 +27,9 @@ const PipelineRow: React.FC<PipelineRowProps> = ({ pipeline, anchorEl, onMenuOpe
         <PipelineStatusButton pipeline={pipeline} />
       </Box>
       <Box sx={{ flex: 1, minWidth: 120, textAlign: 'center' }}>{pipeline.pipeline_name}</Box>
-      <Box sx={{ flex: 1, minWidth: 120, textAlign: 'center' }}>{pipeline.source_directory}</Box>
+      <Box sx={{ flex: 1, minWidth: 120, textAlign: 'center' }}>
+        <CopyButton value={pipeline.source_directory} />
+      </Box>
       <Box sx={{ flex: 1, minWidth: 120, textAlign: 'center', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{pipeline.recurring ? <CheckBoxIcon color="primary" /> : <CheckBoxOutlineBlankIcon color="disabled" />}</Box>
       <Box sx={{ flex: 1, minWidth: 120, textAlign: 'center' }}>{pipeline.last_ingest_time || 'N/A'}</Box>
       <Box sx={{ flex: 1, minWidth: 120, textAlign: 'center' }}>{pipeline.last_scan_time || 'N/A'}</Box>

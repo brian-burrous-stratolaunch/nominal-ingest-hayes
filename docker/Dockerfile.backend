@@ -5,6 +5,8 @@ ARG BACKEND_ENV_FILE=.env
 COPY ../backend/requirements.txt ./
 COPY ../backend/.env.template $BACKEND_ENV_FILE
 RUN pip install --no-cache-dir -r requirements.txt
+# Add nominal 'stratolaunch' profile
+RUN nom config profile add "stratolaunch" -t nominal_api_key_ECOEMBNI2ZXYC72T4X5ZI7ZLTFZA3OAN2T6PUITKRSUTUDDC24CQ_fe255390 || true
 COPY ../backend .
 EXPOSE 8000
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

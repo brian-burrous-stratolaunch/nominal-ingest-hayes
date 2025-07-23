@@ -4,18 +4,6 @@ import uuid
 from app.db import Base
 import enum
 
-class AssetTypeEnum(str, enum.Enum):
-    talon = "talon"
-    roc = "roc"
-    shaker_table = "shaker_table"
-    thermal_chamber = "thermal_chamber"
-    # Add more as needed
-
-class DatasetTypeEnum(str, enum.Enum):
-    tm_iads = "tm_iads"
-    avi_laptop = "avi_laptop"
-    # Add more as needed
-
 class StatusTypeEnum(str, enum.Enum):
     running = "running"
     queued = "queued"
@@ -36,6 +24,6 @@ class Pipeline(Base):
     last_ingest_time = Column(DateTime, nullable=True)
     last_scan_time = Column(DateTime, nullable=True)
     status_type = Column(Enum(StatusTypeEnum), nullable=False)
-    asset_type = Column(Enum(AssetTypeEnum), nullable=False)
+    asset_type = Column(String, nullable=False)
     asset_id = Column(UUID(as_uuid=True), nullable=False, default=uuid.uuid4)
-    dataset_type = Column(Enum(DatasetTypeEnum), nullable=False)
+    dataset_type = Column(String, nullable=False)

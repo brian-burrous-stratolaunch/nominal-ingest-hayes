@@ -16,14 +16,16 @@ import redis.asyncio as redis
 router = APIRouter(prefix="/api/pipelines", tags=["pipelines"])
 
 @router.get("/asset_types", response_model=List[str], dependencies=[])
-def get_asset_types():
-    """Return all possible asset types."""
-    return [e.value for e in schemas_pipelines.AssetTypeEnum]
+def get_asset_types(db: Session = Depends(get_db)):
+    """Return all distinct asset types from pipelines."""
+    asset_types = db.query(models_pipelines.Pipeline.asset_type).distinct().all()
+    return [at[0] for at in asset_types if at[0] is not None]
 
 @router.get("/dataset_types", response_model=List[str], dependencies=[])
-def get_dataset_types():
-    """Return all possible dataset types."""
-    return [e.value for e in schemas_pipelines.DatasetTypeEnum]
+def get_dataset_types(db: Session = Depends(get_db)):
+    """Return all distinct dataset types from pipelines."""
+    dataset_types = db.query(models_pipelines.Pipeline.dataset_type).distinct().all()
+    return [dt[0] for dt in dataset_types if dt[0] is not None]
 
 @router.get("/", response_model=List[schemas_pipelines.PipelineOut])
 def list_pipelines(db: Session = Depends(get_db)):

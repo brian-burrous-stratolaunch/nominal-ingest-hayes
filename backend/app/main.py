@@ -9,8 +9,10 @@ from dotenv import load_dotenv
 
 from app.db import Base, engine
 
+
 from app.routers_pipelines import router as pipelines_router
 from app.routers_jobs import router as jobs_router
+from app.routers_datasets import router as datasets_router
 
 from app.scheduler import start_scheduler
 from app.websocket import router as websocket_router
@@ -44,6 +46,7 @@ app.mount("/metrics", metrics_app)
 # Register routers
 app.include_router(pipelines_router)
 app.include_router(jobs_router)
+app.include_router(datasets_router)
 app.include_router(websocket_router)
 
 @app.get("/")

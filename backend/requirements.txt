@@ -12,3 +12,4 @@ apscheduler
 rq
 psycopg2-binary
 websockets
+nominal

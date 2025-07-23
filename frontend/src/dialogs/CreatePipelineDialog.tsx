@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import type { SelectChangeEvent } from '@mui/material/Select';
-import { Dialog, DialogTitle, DialogContent, DialogActions, Button, TextField, Checkbox, FormControlLabel, MenuItem, Select, InputLabel, FormControl } from '@mui/material';
+import { Dialog, DialogTitle, DialogContent, DialogActions, Button, TextField, Checkbox, FormControlLabel } from '@mui/material';
+import Autocomplete from '@mui/material/Autocomplete';
 import { createPipeline } from '../api/pipelines';
 import type { CreatePipelineInput } from '../api/pipelines';
+import { fetchDatasets } from '../api/datasets';
+import type { Dataset } from '../api/datasets';
 
 interface Props {
   open: boolean;
@@ -21,14 +23,17 @@ const CreatePipelineDialog: React.FC<Props> = ({ open, onClose, onCreated }) => 
   });
   const [assetTypes, setAssetTypes] = useState<string[]>([]);
   const [datasetTypes, setDatasetTypes] = useState<string[]>([]);
+  const [datasets, setDatasets] = useState<Dataset[]>([]);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
+    if (!open) return;
     import('../api/assetTypes').then(({ fetchAssetTypes, fetchDatasetTypes }) => {
       fetchAssetTypes().then(setAssetTypes);
       fetchDatasetTypes().then(setDatasetTypes);
     });
-  }, []);
+    fetchDatasets().then(setDatasets).catch(() => setDatasets([]));
+  }, [open]);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value, type, checked } = e.target;
@@ -37,16 +42,6 @@ const CreatePipelineDialog: React.FC<Props> = ({ open, onClose, onCreated }) => 
       [name]: type === 'checkbox' ? checked : value,
     }));
   };
-
-  const handleSelectChange = (e: SelectChangeEvent<string>) => {
-    const { name, value } = e.target;
-    setForm((f: CreatePipelineInput) => ({
-      ...f,
-      [name!]: value,
-    }));
-  };
-
-  // Import SelectChangeEvent from MUI
 
   const handleSubmit = async () => {
     setLoading(true);
@@ -79,13 +74,14 @@ const CreatePipelineDialog: React.FC<Props> = ({ open, onClose, onCreated }) => 
           onChange={handleInputChange}
           fullWidth
         />
-        <TextField
-          margin="dense"
-          label="Dataset RID"
-          name="dataset_rid"
-          value={form.dataset_rid}
-          onChange={handleInputChange}
-          fullWidth
+        <Autocomplete
+          options={datasets}
+          getOptionLabel={option => option.name ? `${option.name} (${option.rid})` : option.rid}
+          value={datasets.find(ds => ds.rid === form.dataset_rid) || null}
+          onChange={(_, value) => setForm(f => ({ ...f, dataset_rid: value ? value.rid : '' }))}
+          renderInput={params => (
+            <TextField {...params} label="Dataset" margin="dense" fullWidth />
+          )}
         />
         <TextField
           margin="dense"
@@ -99,32 +95,26 @@ const CreatePipelineDialog: React.FC<Props> = ({ open, onClose, onCreated }) => 
           control={<Checkbox checked={form.recurring} onChange={handleInputChange} name="recurring" />}
           label="Recurring"
         />
-        <FormControl fullWidth margin="dense">
-          <InputLabel>Asset Type</InputLabel>
-          <Select
-            name="asset_type"
-            value={form.asset_type}
-            onChange={handleSelectChange}
-            label="Asset Type"
-          >
-            {assetTypes.map(type => (
-              <MenuItem key={type} value={type}>{type}</MenuItem>
-            ))}
-          </Select>
-        </FormControl>
-        <FormControl fullWidth margin="dense">
-          <InputLabel>Dataset Type</InputLabel>
-          <Select
-            name="dataset_type"
-            value={form.dataset_type}
-            onChange={handleSelectChange}
-            label="Dataset Type"
-          >
-            {datasetTypes.map(type => (
-              <MenuItem key={type} value={type}>{type}</MenuItem>
-            ))}
-          </Select>
-        </FormControl>
+        <Autocomplete
+          freeSolo
+          options={assetTypes}
+          value={form.asset_type}
+          onChange={(_, value) => setForm(f => ({ ...f, asset_type: value || '' }))}
+          onInputChange={(_, value) => setForm(f => ({ ...f, asset_type: value }))}
+          renderInput={params => (
+            <TextField {...params} label="Asset Type" margin="dense" fullWidth />
+          )}
+        />
+        <Autocomplete
+          freeSolo
+          options={datasetTypes}
+          value={form.dataset_type}
+          onChange={(_, value) => setForm(f => ({ ...f, dataset_type: value || '' }))}
+          onInputChange={(_, value) => setForm(f => ({ ...f, dataset_type: value }))}
+          renderInput={params => (
+            <TextField {...params} label="Dataset Type" margin="dense" fullWidth />
+          )}
+        />
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose} disabled={loading}>Cancel</Button>

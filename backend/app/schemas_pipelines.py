@@ -4,18 +4,6 @@ from uuid import UUID
 from datetime import datetime
 import enum
 
-class AssetTypeEnum(str, enum.Enum):
-    talon = "talon"
-    roc = "roc"
-    shaker_table = "shaker_table"
-    thermal_chamber = "thermal_chamber"
-    # Add more as needed
-
-class DatasetTypeEnum(str, enum.Enum):
-    tm_iads = "tm_iads"
-    avi_laptop = "avi_laptop"
-    # Add more as needed
-
 class StatusTypeEnum(str, enum.Enum):
     running = "running"
     queued = "queued"
@@ -33,9 +21,9 @@ class PipelineBase(BaseModel):
     archived: bool = False
     last_ingest_time: Optional[datetime] = None
     last_scan_time: Optional[datetime] = None
-    asset_type: AssetTypeEnum
+    asset_type: str
     asset_id: UUID
-    dataset_type: DatasetTypeEnum
+    dataset_type: str
     status_type: StatusTypeEnum
 
 class PipelineCreate(PipelineBase):
