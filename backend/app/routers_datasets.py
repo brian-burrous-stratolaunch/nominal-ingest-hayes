@@ -9,7 +9,6 @@ def get_all_datasets():
     try:
         client = nominal.NominalClient.from_profile("stratolaunch")
         datasets = client.search_datasets()
-        print(datasets)  # Debugging line to check fetched datasets
         # Handle None, single object, or list
         if datasets is None:
             datasets = []
