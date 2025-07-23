@@ -67,6 +67,14 @@ const CreatePipelineDialog: React.FC<Props> = ({ open, onClose, onCreated }) => 
     }
   };
 
+  // Require all fields to be non-empty (except recurring, which is boolean)
+  const isFormValid = () =>
+    !!form.pipeline_name &&
+    !!form.dataset_rid &&
+    !!form.source_directory &&
+    !!form.asset_type &&
+    !!form.dataset_type;
+
   return (
     <Dialog open={open} onClose={onClose}>
       <DialogTitle>Create Pipeline</DialogTitle>
@@ -138,7 +146,7 @@ const CreatePipelineDialog: React.FC<Props> = ({ open, onClose, onCreated }) => 
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose} disabled={loading}>Cancel</Button>
-        <Button onClick={handleSubmit} disabled={loading} variant="contained">Create</Button>
+        <Button onClick={handleSubmit} disabled={loading || !isFormValid()} variant="contained">Create</Button>
       </DialogActions>
     </Dialog>
   );

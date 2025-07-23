@@ -24,6 +24,14 @@ const ModifyPipelineDialog: React.FC<Props> = ({ open, onClose, pipeline, onModi
     setForm(pipeline);
   }, [pipeline]);
 
+  // Require all fields to be non-empty (except recurring, which is boolean)
+  const isFormValid = () =>
+    !!form.pipeline_name &&
+    !!form.dataset_rid &&
+    !!form.source_directory &&
+    !!form.asset_type &&
+    !!form.dataset_type;
+
   useEffect(() => {
     if (!open) return;
     import('../api/assetTypes').then(({ fetchAssetTypes, fetchDatasetTypes }) => {
@@ -126,7 +134,7 @@ const ModifyPipelineDialog: React.FC<Props> = ({ open, onClose, pipeline, onModi
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose} disabled={loading}>Cancel</Button>
-        <Button onClick={handleSubmit} disabled={loading} variant="contained">Save</Button>
+        <Button onClick={handleSubmit} disabled={loading || !isFormValid()} variant="contained">Save</Button>
       </DialogActions>
     </Dialog>
   );
