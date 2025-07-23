@@ -16,7 +16,7 @@ services:
       dockerfile: ./docker/Dockerfile.backend
     environment:
       - DATABASE_URL=postgresql://postgres:postgres@db:5432/postgres
-      - REDIS_URL=redis://redis:6379/0
+      - REDIS_URL=redis://redis:6380/0
     ports:
       - "0.0.0.0:8000:8000"
     depends_on:
@@ -41,7 +41,7 @@ services:
   redis:
     image: redis:7-alpine
     ports:
-      - "0.0.0.0:6379:6379"
+      - "0.0.0.0:6380:6379"
     networks:
       - appnet
 

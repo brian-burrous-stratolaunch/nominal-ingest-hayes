@@ -53,7 +53,7 @@ async def create_pipeline(pipeline: schemas_pipelines.PipelineCreate, db: Sessio
     db.commit()
     db.refresh(db_pipeline)
     # Notify websockets
-    r = await redis.from_url(os.getenv("REDIS_URL", "redis://localhost:6379/0"), decode_responses=True)
+    r = await redis.from_url(os.getenv("REDIS_URL", "redis://localhost:6380/0"), decode_responses=True)
     await r.publish("ws_broadcast", "refresh")
     await r.close()
     return db_pipeline
@@ -77,7 +77,7 @@ async def update_pipeline(pipeline_uuid: UUID, pipeline: schemas_pipelines.Pipel
     db.commit()
     db.refresh(db_pipeline)
     # Notify websockets
-    r = await redis.from_url(os.getenv("REDIS_URL", "redis://localhost:6379/0"), decode_responses=True)
+    r = await redis.from_url(os.getenv("REDIS_URL", "redis://localhost:6380/0"), decode_responses=True)
     await r.publish("ws_broadcast", "refresh")
     await r.close()
     return db_pipeline
@@ -92,6 +92,6 @@ async def delete_pipeline(pipeline_uuid: UUID, db: Session = Depends(get_db)):
     db.delete(db_pipeline)
     db.commit()
     # Notify websockets
-    r = await redis.from_url(os.getenv("REDIS_URL", "redis://localhost:6379/0"), decode_responses=True)
+    r = await redis.from_url(os.getenv("REDIS_URL", "redis://localhost:6380/0"), decode_responses=True)
     await r.publish("ws_broadcast", "refresh")
     await r.close()
