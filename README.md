@@ -40,7 +40,7 @@ python -m venv .venv
 .venv\Scripts\activate  # Windows
 pip install -r requirements.txt
 uvicorn app.main:app --reload
-# Visit http://localhost:8001/docs for API docs
+# Visit http://localhost:8000/docs for API docs
 ```
 
 ### 3. Docker Compose (Full Stack)

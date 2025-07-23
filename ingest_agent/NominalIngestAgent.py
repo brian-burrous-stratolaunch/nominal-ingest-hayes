@@ -9,7 +9,7 @@ def update_pipeline_status(pipeline_uuid, status_type, api_url=None):
     """
     if api_url is None:
         import os
-        api_url = os.environ.get("VITE_API_URL", "http://localhost:8001")
+        api_url = os.environ.get("VITE_API_URL", "http://localhost:8000")
     endpoint = f"{api_url}/pipelines/{pipeline_uuid}/status"
     payload = {"status_type": status_type}
     try:
@@ -57,7 +57,7 @@ def monitor_redis_queue(redis_url="redis://localhost:6380/0", queue_name="rq:que
 
             # Fetch pipeline info from backend REST API
             import os
-            api_url = os.environ.get("VITE_API_URL", "http://localhost:8001")
+            api_url = os.environ.get("VITE_API_URL", "http://localhost:8000")
             pipeline_endpoint = f"{api_url}/pipelines/{pipeline_uuid}"
             try:
                 resp = requests.get(pipeline_endpoint, timeout=10)
