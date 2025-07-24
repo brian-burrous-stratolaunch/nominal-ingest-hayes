@@ -27,8 +27,6 @@ if (Test-Path $pidFile) {
 pip install --upgrade pip
 pip install -r requirements.txt
 
-Start-Sleep -Seconds 5
-
 # Start the ingest agent and store its PID
 $agentProc = Start-Process python NominalIngestAgent.py -PassThru
 if ($agentProc) {
