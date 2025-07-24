@@ -28,7 +28,7 @@ pip install --upgrade pip
 pip install -r requirements.txt
 
 # Start the ingest agent and store its PID
-$agentProc = Start-Process python NominalIngestAgent.py -PassThru
+$agentProc = Start-Process python NominalIngestAgent.py -WindowStyle Hidden -NoNewWindow:$false -PassThru
 if ($agentProc) {
     $agentProc.Id | Out-File $pidFile -Encoding ascii
 }
