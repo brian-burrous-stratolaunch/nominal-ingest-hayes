@@ -18,6 +18,7 @@ def update_pipeline_status(pipeline_uuid, status_type, api_url=None):
     except Exception as e:
         logging.getLogger("IadsExtractor.Monitor").error(f"Failed to update pipeline status for {pipeline_uuid}: {e}")
 
+
 import time
 import logging
 import json
@@ -26,6 +27,23 @@ import nominal
 from iads_parser.extractor import IadsExtractor
 import redis
 import requests
+import threading
+import signal
+
+# Graceful shutdown event
+shutdown_event = threading.Event()
+
+# Signal handler for graceful shutdown
+def handle_shutdown(signum=None, frame=None):
+    logging.getLogger("IadsExtractor.Monitor").info("Shutdown signal received. Will exit after current job.")
+    shutdown_event.set()
+
+# Register signal handlers (Windows and Unix)
+try:
+    signal.signal(signal.SIGINT, handle_shutdown)
+    signal.signal(signal.SIGTERM, handle_shutdown)
+except Exception:
+    pass  # Not all signals available on all platforms
 
 def monitor_redis_queue(redis_url="redis://localhost:6379/0", queue_name="rq:queue:pipelines", poll_interval=5):
     """
@@ -41,11 +59,16 @@ def monitor_redis_queue(redis_url="redis://localhost:6379/0", queue_name="rq:que
     logger = logging.getLogger("IadsExtractor.Monitor")
     logger.info(f"Starting Redis queue monitor on {queue_name}")
     r = redis.Redis.from_url(redis_url)
-    while True:
+    while not shutdown_event.is_set():
         try:
             job_line = r.lpop(queue_name)
             if not job_line:
-                time.sleep(poll_interval)
+                # Check for shutdown before sleeping
+                for _ in range(poll_interval):
+                    if shutdown_event.is_set():
+                        logger.info("Shutdown event set. Exiting monitor loop.")
+                        return
+                    time.sleep(1)
                 continue
 
             job_data = json.loads(job_line)
@@ -143,4 +166,12 @@ def monitor_redis_queue(redis_url="redis://localhost:6379/0", queue_name="rq:que
                     update_pipeline_status(pipeline_uuid, "error")
             except Exception as status_err:
                 logger.error(f"Failed to update pipeline status to error: {status_err}")
-        time.sleep(poll_interval)
+        # Check for shutdown before sleeping
+        for _ in range(poll_interval):
+            if shutdown_event.is_set():
+                logger.info("Shutdown event set. Exiting monitor loop.")
+                return
+            time.sleep(1)
+
+if __name__ == "__main__":
+    monitor_redis_queue()
