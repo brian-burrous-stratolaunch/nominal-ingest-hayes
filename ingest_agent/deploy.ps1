@@ -6,15 +6,21 @@ cd ingest_agent
 # Activate conda environment
 conda activate nominalingestapp
 
-# Find running agent process
-$proc = Get-Process -Name "python" -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "*NominalIngestAgent.py*" }
-if ($proc) {
-    Write-Host "Gracefully stopping running ingest agent (PID $($proc.Id))..."
-    Stop-Process -Id $proc.Id -Force:$false
-    # Wait indefinitely for process to exit
-    while (Get-Process -Id $proc.Id -ErrorAction SilentlyContinue) {
-        Start-Sleep -Seconds 1
+# Use a temp file to store the last started agent's PID
+$pidFile = "$env:TEMP\nominal_ingest_agent.pid"
+if (Test-Path $pidFile) {
+    $lastPid = Get-Content $pidFile | Out-String | Trim
+    if ($lastPid -match '^[0-9]+$') {
+        $proc = Get-Process -Id $lastPid -ErrorAction SilentlyContinue
+        if ($proc) {
+            Write-Host "Gracefully stopping running ingest agent (PID $lastPid)..."
+            Stop-Process -Id $lastPid -Force:$false
+            while (Get-Process -Id $lastPid -ErrorAction SilentlyContinue) {
+                Start-Sleep -Seconds 1
+            }
+        }
     }
+    Remove-Item $pidFile -ErrorAction SilentlyContinue
 }
 
 # Install/update dependencies
@@ -23,5 +29,8 @@ pip install -r requirements.txt
 
 Start-Sleep -Seconds 5
 
-# Start the ingest agent
-Start-Process python NominalIngestAgent.py
+# Start the ingest agent and store its PID
+$agentProc = Start-Process python NominalIngestAgent.py -PassThru
+if ($agentProc) {
+    $agentProc.Id | Out-File $pidFile -Encoding ascii
+}
