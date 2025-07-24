@@ -9,7 +9,7 @@ conda activate nominalingestapp
 # Use a temp file to store the last started agent's PID
 $pidFile = "$env:TEMP\nominal_ingest_agent.pid"
 if (Test-Path $pidFile) {
-    $lastPid = Get-Content $pidFile | Out-String | Trim
+    $lastPid = (Get-Content $pidFile | Out-String).Trim()
     if ($lastPid -match '^[0-9]+$') {
         $proc = Get-Process -Id $lastPid -ErrorAction SilentlyContinue
         if ($proc) {
