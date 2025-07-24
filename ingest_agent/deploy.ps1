@@ -6,29 +6,28 @@ cd ingest_agent
 # Activate conda environment
 conda activate nominalingestapp
 
-# Use a temp file to store the last started agent's PID
-$pidFile = "$env:TEMP\nominal_ingest_agent.pid"
-if (Test-Path $pidFile) {
-    $lastPid = (Get-Content $pidFile | Out-String).Trim()
-    if ($lastPid -match '^[0-9]+$') {
-        $proc = Get-Process -Id $lastPid -ErrorAction SilentlyContinue
-        if ($proc) {
-            Write-Host "Gracefully stopping running ingest agent (PID $lastPid)..."
-            Stop-Process -Id $lastPid -Force:$false
-            while (Get-Process -Id $lastPid -ErrorAction SilentlyContinue) {
-                Start-Sleep -Seconds 1
-            }
-        }
+
+# Stop the NominalIngestAgent Windows service if running
+if (Get-Service -Name "NominalIngestAgent" -ErrorAction SilentlyContinue) {
+    Write-Host "Stopping NominalIngestAgent service..."
+    Stop-Service -Name "NominalIngestAgent" -Force
+    # Wait for the service to stop
+    while ((Get-Service -Name "NominalIngestAgent").Status -ne 'Stopped') {
+        Start-Sleep -Seconds 1
     }
-    Remove-Item $pidFile -ErrorAction SilentlyContinue
 }
 
 # Install/update dependencies
 pip install --upgrade pip
 pip install -r requirements.txt
 
-# Start the ingest agent and store its PID
-$agentProc = Start-Process python NominalIngestAgent.py -WindowStyle Hidden -NoNewWindow:$false -PassThru
-if ($agentProc) {
-    $agentProc.Id | Out-File $pidFile -Encoding ascii
+
+# Reinstall the service if not present (idempotent)
+if (-not (Get-Service -Name "NominalIngestAgent" -ErrorAction SilentlyContinue)) {
+    Write-Host "Installing NominalIngestAgent service..."
+    python NominalIngestService.py install
 }
+
+# Start the service
+Write-Host "Starting NominalIngestAgent service..."
+python NominalIngestService.py start
