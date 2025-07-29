@@ -1,7 +1,7 @@
-cd D:\git\nominalingestapp
+Set-Location D:\git\nominalingestapp
 git pull
 
-cd ingest_agent
+Set-Location ingest_agent
 
 # Activate conda environment
 conda activate nominalingestapp
@@ -22,12 +22,19 @@ pip install --upgrade pip
 pip install -r requirements.txt
 
 
+# Build the PyInstaller executable
+Write-Host "Building PyInstaller executable..."
+pyinstaller --onefile NominalIngestService.py
+
+# Path to the built executable
+$exePath = Join-Path $PWD "dist\NominalIngestService.exe"
+
 # Reinstall the service if not present (idempotent)
 if (-not (Get-Service -Name "NominalIngestAgent" -ErrorAction SilentlyContinue)) {
     Write-Host "Installing NominalIngestAgent service..."
-    python NominalIngestService.py install
+    & $exePath install
 }
 
 # Start the service
 Write-Host "Starting NominalIngestAgent service..."
-python NominalIngestService.py start
+& $exePath start
