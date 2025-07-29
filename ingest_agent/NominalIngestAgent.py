@@ -1,3 +1,20 @@
+import logging
+
+logging.basicConfig(
+    filename='ingest_agent.log',
+    level=logging.INFO,
+    format='%(asctime)s %(levelname)s %(name)s %(message)s'
+)
+# This is extraneous!
+# Ensure IadsExtractor.Monitor logger always writes to file
+file_handler = logging.FileHandler('ingest_agent.log')
+file_handler.setLevel(logging.INFO)
+formatter = logging.Formatter('%(asctime)s %(levelname)s %(name)s %(message)s')
+file_handler.setFormatter(formatter)
+logger = logging.getLogger("IadsExtractor.Monitor")
+if not any(isinstance(h, logging.FileHandler) and h.baseFilename == file_handler.baseFilename for h in logger.handlers):
+    logger.addHandler(file_handler)
+
 # Helper function to update pipeline status via backend REST API
 def update_pipeline_status(pipeline_uuid, status_type, api_url=None):
     """
@@ -45,7 +62,7 @@ try:
 except Exception:
     pass  # Not all signals available on all platforms
 
-def monitor_redis_queue(redis_url="redis://localhost:6379/0", queue_name="rq:queue:pipelines", poll_interval=5):
+def monitor_redis_queue(redis_url="redis://10.6.4.58:6380/0", queue_name="rq:queue:pipelines", poll_interval=5):
     """
     NominalIngestAgent: Automated Ingest Job Processor for Nominal (Redis Queue Version)
     -----------------------------------------------------------------

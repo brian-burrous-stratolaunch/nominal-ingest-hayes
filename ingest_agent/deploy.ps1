@@ -24,7 +24,7 @@ pip install -r requirements.txt
 
 # Build the PyInstaller executable
 Write-Host "Building PyInstaller executable..."
-pyinstaller --onefile NominalIngestService.py
+pyinstaller --onefile --hidden-import=win32timezone NominalIngestService.py
 
 # Path to the built executable
 $exePath = Join-Path $PWD "dist\NominalIngestService.exe"
