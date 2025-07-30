@@ -35,3 +35,4 @@ Thumbs.db
 *.swp
 
 ingest_agent/service.log
+ingest_agent/ingest_agent.log

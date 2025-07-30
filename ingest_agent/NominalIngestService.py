@@ -1,40 +1,31 @@
 import logging
 logging.basicConfig(filename='service.log', level=logging.DEBUG, format='%(asctime)s %(levelname)s %(message)s')
 logging.debug("Starting NominalIngestService.py")
-print("Starting NominalIngestService.py")
+
 import os
-os.chdir(os.path.dirname(os.path.abspath(__file__)))
-logging.debug(f"Set working directory to {os.getcwd()}")
-print("Set working directory to", os.getcwd())
-import win32serviceutil
-logging.debug("Imported win32serviceutil")
-print("Imported win32serviceutil")
-import win32service
-logging.debug("Imported win32service")
-print("Imported win32service")
-import win32event
-logging.debug("Imported win32event")
-print("Imported win32event")
-import servicemanager
-logging.debug("Imported servicemanager")
-print("Imported servicemanager")
-import threading
-logging.debug("Imported threading")
-print("Imported threading")
-import time
-logging.debug("Imported time")
-print("Imported time")
 import sys
-logging.debug("Imported sys")
-print("Imported sys")
+# Force working directory to the parent of the executable (PyInstaller) or script directory
+if getattr(sys, 'frozen', False):
+    # Running as a PyInstaller bundle
+    workdir = os.path.dirname(os.path.dirname(sys.executable))
+else:
+    workdir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+os.chdir(workdir)
+logging.debug(f"Working directory forced to parent: {os.getcwd()}")
+
+import win32serviceutil
+import win32service
+import win32event
+import servicemanager
+import threading
+import sys
+
 # Import the main ingest agent logic (with graceful shutdown)
 try:
     from NominalIngestAgent import monitor_redis_queue, shutdown_event
     logging.debug("Imported NominalIngestAgent")
-    print("Imported NominalIngestAgent")
 except Exception as e:
     logging.exception("Failed to import NominalIngestAgent")
-    print(f"Failed to import NominalIngestAgent: {e}")
     raise
 
 class NominalIngestService(win32serviceutil.ServiceFramework):
@@ -46,6 +37,33 @@ class NominalIngestService(win32serviceutil.ServiceFramework):
         win32serviceutil.ServiceFramework.__init__(self, args)
         self.stop_event = win32event.CreateEvent(None, 0, 0, None)
         self.worker_thread = None
+        self.healthcheck_thread = None
+        self._shutdown_requested = threading.Event()
+
+    def health_check_loop(self):
+        """
+        Periodically check if the worker thread is alive. If not, log and shut down the service.
+        Always log health status to service.log, even if healthy.
+        """
+        logging.info("Health check thread started.")
+        poll_count = 0
+        while not self._shutdown_requested.is_set():
+            poll_count += 1
+            if self.worker_thread is not None:
+                alive = self.worker_thread.is_alive()
+                logging.info(f"[HealthCheck] Poll {poll_count}: worker_thread alive = {alive}")
+                if not alive:
+                    logging.error("[HealthCheck] Worker thread has died unexpectedly. Dumping info and shutting down service.")
+                    servicemanager.LogErrorMsg("NominalIngestAgent: Worker thread died. Service shutting down.")
+                    shutdown_event.set()
+                    win32event.SetEvent(self.stop_event)
+                    self._shutdown_requested.set()
+                    break
+            else:
+                logging.warning(f"[HealthCheck] Poll {poll_count}: worker_thread is None.")
+            # Poll every 5 seconds
+            self._shutdown_requested.wait(5)
+        logging.info("Health check thread exiting.")
 
     def SvcStop(self):
         try:
@@ -54,9 +72,12 @@ class NominalIngestService(win32serviceutil.ServiceFramework):
             self.ReportServiceStatus(win32service.SERVICE_STOP_PENDING)
             # Signal the agent to shut down gracefully
             shutdown_event.set()
+            self._shutdown_requested.set()
             win32event.SetEvent(self.stop_event)
             if self.worker_thread:
                 self.worker_thread.join()  # Wait indefinitely for graceful exit
+            if self.healthcheck_thread:
+                self.healthcheck_thread.join(timeout=10)
             logging.info("SvcStop completed")
         except Exception as e:
             logging.exception("Exception in SvcStop")
@@ -69,9 +90,13 @@ class NominalIngestService(win32serviceutil.ServiceFramework):
             logging.info("NominalIngestAgent: Service starting.")
             # Ensure shutdown_event is clear before starting
             shutdown_event.clear()
-            self.worker_thread = threading.Thread(target=monitor_redis_queue)
+            self._shutdown_requested.clear()
+            self.worker_thread = threading.Thread(target=monitor_redis_queue, name="NominalIngestWorker")
             self.worker_thread.start()
             logging.info("Worker thread started")
+            # Start health check thread
+            self.healthcheck_thread = threading.Thread(target=self.health_check_loop, name="HealthCheckThread")
+            self.healthcheck_thread.start()
             # Wait for stop event
             win32event.WaitForSingleObject(self.stop_event, win32event.INFINITE)
             servicemanager.LogInfoMsg("NominalIngestAgent: Service stopped.")

@@ -1,11 +1,9 @@
 Set-Location D:\git\nominalingestapp
 git pull
-
 Set-Location ingest_agent
 
 # Activate conda environment
 conda activate nominalingestapp
-
 
 # Stop the NominalIngestAgent Windows service if running
 if (Get-Service -Name "NominalIngestAgent" -ErrorAction SilentlyContinue) {
