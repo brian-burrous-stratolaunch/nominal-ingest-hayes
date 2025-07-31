@@ -40,18 +40,11 @@ async def create_job(job: JobRequest, db: Session = Depends(get_db)):
 class CancelJobRequest(BaseModel):
     pipeline_uuid: str
 
+
 @router.post("/cancel", status_code=status.HTTP_200_OK)
 async def cancel_job(cancel: CancelJobRequest, db: Session = Depends(get_db)):
-    # Find job in queue and remove it
-    jobs = queue.jobs
-    job_to_cancel = None
-    for job in jobs:
-        if job.args and str(cancel.pipeline_uuid) in [str(a) for a in job.args]:
-            job_to_cancel = job
-            break
-    if job_to_cancel:
-        job_to_cancel.cancel()
-        queue.remove(job_to_cancel)
+    # Remove the first occurrence of the pipeline_uuid from the Redis list
+    removed = redis_conn.lrem(queue_name, 1, str(cancel.pipeline_uuid))
     # Restore pipeline status to ready
     pipeline = db.query(Pipeline).filter(Pipeline.pipeline_uuid == cancel.pipeline_uuid).first()
     if pipeline:
@@ -60,4 +53,4 @@ async def cancel_job(cancel: CancelJobRequest, db: Session = Depends(get_db)):
     r = await aioredis.from_url(redis_url, decode_responses=True)
     await r.publish("ws_broadcast", "refresh")
     await r.close()
-    return {"status": "cancelled"}
+    return {"status": "cancelled", "removed": removed}
