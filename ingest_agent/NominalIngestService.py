@@ -1,32 +1,68 @@
-import logging
-logging.basicConfig(filename='service.log', level=logging.DEBUG, format='%(asctime)s %(levelname)s %(message)s')
-logging.debug("Starting NominalIngestService.py")
+import multiprocessing
+if __name__ == '__main__':
+    multiprocessing.freeze_support()
 
 import os
 import sys
-# Force working directory to the parent of the executable (PyInstaller) or script directory
-if getattr(sys, 'frozen', False):
-    # Running as a PyInstaller bundle
-    workdir = os.path.dirname(os.path.dirname(sys.executable))
-else:
-    workdir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-os.chdir(workdir)
-logging.debug(f"Working directory forced to parent: {os.getcwd()}")
+import logging
+import threading
+import time
+import json
+import pathlib
 
+# Set up a single logger and handler for all logging
+service_log_handler = logging.FileHandler('service.log')
+service_log_handler.setLevel(logging.DEBUG)
+formatter = logging.Formatter('%(asctime)s %(levelname)s %(name)s %(message)s')
+service_log_handler.setFormatter(formatter)
+
+root_logger = logging.getLogger()
+root_logger.setLevel(logging.DEBUG)
+# Remove any existing handlers
+for h in root_logger.handlers[:]:
+    root_logger.removeHandler(h)
+root_logger.addHandler(service_log_handler)
+
+# Ensure 'IadsExtractor.Monitor' logger also uses the same handler
+logging.getLogger('IadsExtractor.Monitor').setLevel(logging.DEBUG)
+logging.getLogger('IadsExtractor.Monitor').handlers = []
+logging.getLogger('IadsExtractor.Monitor').propagate = True
+
+logging.debug("Starting NominalIngestService.py")
+
+# Force working directory to the parent of the executable (PyInstaller) or script directory
+# if getattr(sys, 'frozen', False):
+#     workdir = os.path.dirname(os.path.dirname(sys.executable))
+# else:
+#     workdir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# os.chdir(workdir)
+# logging.debug(f"Working directory forced to parent: {os.getcwd()}")
+
+# Windows service imports
 import win32serviceutil
 import win32service
 import win32event
 import servicemanager
-import threading
-import sys
 
-# Import the main ingest agent logic (with graceful shutdown)
-try:
-    from NominalIngestAgent import monitor_redis_queue, shutdown_event
-    logging.debug("Imported NominalIngestAgent")
-except Exception as e:
-    logging.exception("Failed to import NominalIngestAgent")
-    raise
+# Helper function to update pipeline status via backend REST API
+def update_pipeline_status(pipeline_uuid, status_type, api_url=None):
+    """
+    Update pipeline status using backend REST API.
+    Args:
+        pipeline_uuid (str): The pipeline UUID.
+        status_type (str): The new status (e.g., 'Running', 'Done', 'Ready', 'error').
+        api_url (str, optional): The base API URL. If None, uses VITE_API_URL env var.
+    """
+    import requests
+    if api_url is None:
+        api_url = os.environ.get("VITE_API_URL", "http://10.6.4.58:8001")
+    endpoint = f"{api_url}/api/pipelines/{pipeline_uuid}/status"
+    payload = {"status_type": status_type}
+    try:
+        resp = requests.put(endpoint, json=payload, timeout=10)
+        resp.raise_for_status()
+    except Exception as e:
+        logging.getLogger("IadsExtractor.Monitor").error(f"Failed to update pipeline status for {pipeline_uuid}: {e}")
 
 class NominalIngestService(win32serviceutil.ServiceFramework):
     _svc_name_ = "NominalIngestAgent"
@@ -36,34 +72,9 @@ class NominalIngestService(win32serviceutil.ServiceFramework):
     def __init__(self, args):
         win32serviceutil.ServiceFramework.__init__(self, args)
         self.stop_event = win32event.CreateEvent(None, 0, 0, None)
-        self.worker_thread = None
-        self.healthcheck_thread = None
         self._shutdown_requested = threading.Event()
+        self.shutdown_event = threading.Event()
 
-    def health_check_loop(self):
-        """
-        Periodically check if the worker thread is alive. If not, log and shut down the service.
-        Always log health status to service.log, even if healthy.
-        """
-        logging.info("Health check thread started.")
-        poll_count = 0
-        while not self._shutdown_requested.is_set():
-            poll_count += 1
-            if self.worker_thread is not None:
-                alive = self.worker_thread.is_alive()
-                logging.info(f"[HealthCheck] Poll {poll_count}: worker_thread alive = {alive}")
-                if not alive:
-                    logging.error("[HealthCheck] Worker thread has died unexpectedly. Dumping info and shutting down service.")
-                    servicemanager.LogErrorMsg("NominalIngestAgent: Worker thread died. Service shutting down.")
-                    shutdown_event.set()
-                    win32event.SetEvent(self.stop_event)
-                    self._shutdown_requested.set()
-                    break
-            else:
-                logging.warning(f"[HealthCheck] Poll {poll_count}: worker_thread is None.")
-            # Poll every 5 seconds
-            self._shutdown_requested.wait(5)
-        logging.info("Health check thread exiting.")
 
     def SvcStop(self):
         try:
@@ -71,13 +82,9 @@ class NominalIngestService(win32serviceutil.ServiceFramework):
             servicemanager.LogInfoMsg("NominalIngestAgent: Service stop requested.")
             self.ReportServiceStatus(win32service.SERVICE_STOP_PENDING)
             # Signal the agent to shut down gracefully
-            shutdown_event.set()
+            self.shutdown_event.set()
             self._shutdown_requested.set()
             win32event.SetEvent(self.stop_event)
-            if self.worker_thread:
-                self.worker_thread.join()  # Wait indefinitely for graceful exit
-            if self.healthcheck_thread:
-                self.healthcheck_thread.join(timeout=10)
             logging.info("SvcStop completed")
         except Exception as e:
             logging.exception("Exception in SvcStop")
@@ -87,30 +94,161 @@ class NominalIngestService(win32serviceutil.ServiceFramework):
         try:
             logging.info("SvcDoRun entered")
             servicemanager.LogInfoMsg("NominalIngestAgent: Service starting.")
+            # Log to Windows Event Log as in the template
+            servicemanager.LogMsg(servicemanager.EVENTLOG_INFORMATION_TYPE,
+                                  servicemanager.PYS_SERVICE_STARTED,
+                                  (self._svc_name_,''))
             logging.info("NominalIngestAgent: Service starting.")
             # Ensure shutdown_event is clear before starting
-            shutdown_event.clear()
+            self.shutdown_event.clear()
             self._shutdown_requested.clear()
-            self.worker_thread = threading.Thread(target=monitor_redis_queue, name="NominalIngestWorker")
-            self.worker_thread.start()
-            logging.info("Worker thread started")
-            # Start health check thread
-            self.healthcheck_thread = threading.Thread(target=self.health_check_loop, name="HealthCheckThread")
-            self.healthcheck_thread.start()
-            # Wait for stop event
-            win32event.WaitForSingleObject(self.stop_event, win32event.INFINITE)
+
+            # Report service as running before starting the main loop
+            logging.info("NominalIngestAgent: Reported service status as running.")
+            self.ReportServiceStatus(win32service.SERVICE_RUNNING)
+
+            # Run the ingest agent loop directly (blocking)
+            logging.info("NominalIngestAgent: Entering main loop.")
+            self.monitor_redis_queue()
+
             servicemanager.LogInfoMsg("NominalIngestAgent: Service stopped.")
             logging.info("NominalIngestAgent: Service stopped.")
         except Exception as e:
             logging.exception("Exception in SvcDoRun")
             raise
 
+    def monitor_redis_queue(self, redis_url="redis://10.6.4.58:6380/0", queue_name="rq:queue:pipelines", poll_interval=5):
+        """
+        Instance method version of the ingest agent queue monitor, using win32event.WaitForSingleObject for responsive shutdown.
+        """
+        import requests
+        import redis
+        import nominal
+        from iads_parser.extractor import IadsExtractor
+        logger = logging.getLogger("IadsExtractor.Monitor")
+        try:
+            logger.info(f"Starting Redis queue monitor on {queue_name}")
+            r = redis.Redis.from_url(redis_url)
+            while True:
+                # Wait up to 1 second for stop_event, check shutdown_event as well
+                rc = win32event.WaitForSingleObject(self.stop_event, 1000)
+                if rc == win32event.WAIT_OBJECT_0 or self.shutdown_event.is_set():
+                    logger.info("Shutdown event set. Exiting monitor loop.")
+                    return
+                try:
+                    job_line = r.lpop(queue_name)
+                    if not job_line:
+                        continue
+
+                    # Always expect a raw UUID (bytes or str), never JSON
+                    if isinstance(job_line, bytes):
+                        job_line = job_line.decode('utf-8')
+                    pipeline_uuid = job_line.strip()
+                    logger.info(f"Processing new job: pipeline_uuid={pipeline_uuid}")
+                    if not pipeline_uuid:
+                        raise ValueError("Job must specify 'pipeline_uuid'.")
+
+                    # Fetch pipeline info from backend REST API
+                    api_url = os.environ.get("VITE_API_URL", "http://10.6.4.58:8001")
+                    pipeline_endpoint = f"{api_url}/api/pipelines/{pipeline_uuid}"
+                    try:
+                        resp = requests.get(pipeline_endpoint, timeout=10)
+                        resp.raise_for_status()
+                        pipeline_info = resp.json()
+                    except Exception as e:
+                        logger.error(f"Failed to fetch pipeline info for {pipeline_uuid}: {e}")
+                        update_pipeline_status(pipeline_uuid, "error")
+                        continue
+
+                    source_dir = pipeline_info.get("source_dir", "")
+                    dataset_rid = pipeline_info.get("dataset_rid", "")
+                    recurring = pipeline_info.get("recurring", False)
+
+                    if not source_dir or not dataset_rid:
+                        logger.error(f"Pipeline info missing required fields for {pipeline_uuid}")
+                        update_pipeline_status(pipeline_uuid, "error")
+                        continue
+
+                    flight_dir = pathlib.Path(source_dir)
+                    if not flight_dir.exists():
+                        logger.error(f"Source directory {source_dir} does not exist.")
+                        update_pipeline_status(pipeline_uuid, "error")
+                        continue
+
+                    client = nominal.NominalClient.from_profile("stratolaunch")
+                    ds = client.get_dataset(dataset_rid)
+                    logger.info("Using dataset with rid: %s", ds.rid)
+
+                    def hash_pfconfig_file(subfolder: pathlib.Path):
+                        import hashlib
+                        pfconfig_path = subfolder / "pfConfig"
+                        if pfconfig_path.exists() and pfconfig_path.is_file():
+                            with open(pfconfig_path, "rb") as f:
+                                contents = f.read()
+                            return hashlib.sha256(contents).hexdigest()
+                        else:
+                            return None
+
+                    hashes_file = flight_dir / ".ingested_hashes.json"
+                    import json as _json
+                    if recurring:
+                        # Load previous hashes
+                        if hashes_file.exists():
+                            with open(hashes_file, "r") as f:
+                                ingested_hashes = set(_json.load(f))
+                        else:
+                            ingested_hashes = set()
+                        # Find subfolders
+                        subfolders = [p for p in flight_dir.iterdir() if p.is_dir()]
+                        new_hashes = set()
+                        for subfolder in subfolders:
+                            h = hash_pfconfig_file(subfolder)
+                            if h and h not in ingested_hashes:
+                                logger.info(f"Ingesting new subfolder: {subfolder}")
+                                update_pipeline_status(pipeline_uuid, "Running")
+                                with IadsExtractor(subfolder, client) as extractor:
+                                    extractor.stream_to_nominal(ds.rid)
+                                new_hashes.add(h)
+                        # Update hashes file
+                        all_hashes = list(ingested_hashes | new_hashes)
+                        with open(hashes_file, "w") as f:
+                            _json.dump(all_hashes, f)
+                        update_pipeline_status(pipeline_uuid, "Ready")
+                    else:
+                        update_pipeline_status(pipeline_uuid, "Running")
+                        with IadsExtractor(flight_dir, client) as extractor:
+                            extractor.stream_to_nominal(ds.rid)
+                        update_pipeline_status(pipeline_uuid, "Done")
+                except Exception as e:
+                    logger.error(f"Failed to process job: {job_line}\nError: {e}")
+                    # Update pipeline status to error
+                    pipeline_uuid = None
+                    try:
+                        # job_line is always a UUID string
+                        if isinstance(job_line, bytes):
+                            job_line = job_line.decode('utf-8')
+                        pipeline_uuid = job_line.strip() if job_line else None
+                        logger.info(f"Job info: pipeline_uuid={pipeline_uuid}")
+                        if pipeline_uuid:
+                            update_pipeline_status(pipeline_uuid, "error")
+                    except Exception as status_err:
+                        logger.error(f"Failed to update pipeline status to error: {status_err}")
+        except Exception as top_level_exc:
+            logger.exception(f"Uncaught exception in monitor_redis_queue: {top_level_exc}")
+
+
 if __name__ == '__main__':
     if len(sys.argv) > 1:
         # Called by Windows shell. Handling arguments such as: install, remove, start, stop, etc.
         win32serviceutil.HandleCommandLine(NominalIngestService)
     else:
-        # Called by Windows Service Control Manager (no args)
-        servicemanager.Initialize()
-        servicemanager.PrepareToHostSingle(NominalIngestService)
-        servicemanager.StartServiceCtrlDispatcher()
+        # If run directly (not as a service), run the ingest agent in standalone mode
+        logging.info("Running NominalIngestAgent in standalone mode (not as a Windows Service)")
+        service = NominalIngestService(args=None)
+        try:
+            service.monitor_redis_queue()
+        except KeyboardInterrupt:
+            logging.info("KeyboardInterrupt received. Shutting down agent.")
+            service.shutdown_event.set()
+        except Exception as e:
+            logging.exception(f"Exception in standalone agent: {e}")

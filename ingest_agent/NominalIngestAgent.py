@@ -1,3 +1,9 @@
+# Patch for PyInstaller multiprocessing
+import multiprocessing
+if __name__ == '__main__':
+    multiprocessing.freeze_support()
+
+# Ensure that working directory is correct
 import os
 import sys
 if getattr(sys, 'frozen', False):
@@ -6,8 +12,8 @@ else:
     workdir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(workdir)
 
+# Setup logger
 import logging
-
 logging.basicConfig(
     filename='ingest_agent.log',
     level=logging.INFO,
@@ -47,7 +53,6 @@ import threading
 
 # Graceful shutdown event
 shutdown_event = threading.Event()
-
 
 def monitor_redis_queue(redis_url="redis://10.6.4.58:6380/0", queue_name="rq:queue:pipelines", poll_interval=5):
     """
@@ -146,7 +151,7 @@ def monitor_redis_queue(redis_url="redis://10.6.4.58:6380/0", queue_name="rq:que
                         if h and h not in ingested_hashes:
                             logger.info(f"Ingesting new subfolder: {subfolder}")
                             update_pipeline_status(pipeline_uuid, "Running")
-                            # FOR QUEST: REPLACE WITH 
+                            # FOR QUEST: REPLACE WITH RELEVANT INGEST CODE
                             with IadsExtractor(subfolder, client) as extractor:
                                 extractor.stream_to_nominal(ds.rid)
                             new_hashes.add(h)
@@ -180,6 +185,3 @@ def monitor_redis_queue(redis_url="redis://10.6.4.58:6380/0", queue_name="rq:que
                 time.sleep(1)
     except Exception as top_level_exc:
         logger.exception(f"Uncaught exception in monitor_redis_queue: {top_level_exc}")
-
-if __name__ == "__main__":
-    monitor_redis_queue()
