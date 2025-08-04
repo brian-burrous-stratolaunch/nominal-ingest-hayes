@@ -75,7 +75,6 @@ class NominalIngestService(win32serviceutil.ServiceFramework):
         self._shutdown_requested = threading.Event()
         self.shutdown_event = threading.Event()
 
-
     def SvcStop(self):
         try:
             logging.info("SvcStop called")
@@ -117,7 +116,7 @@ class NominalIngestService(win32serviceutil.ServiceFramework):
             logging.exception("Exception in SvcDoRun")
             raise
 
-    def monitor_redis_queue(self, redis_url="redis://10.6.4.58:6380/0", queue_name="rq:queue:pipelines", poll_interval=5):
+    def monitor_redis_queue(self, redis_url="redis://10.6.4.58:6380/0", queue_name="pipelines_jobs", poll_interval=5):
         """
         Instance method version of the ingest agent queue monitor, using win32event.WaitForSingleObject for responsive shutdown.
         """
@@ -235,7 +234,6 @@ class NominalIngestService(win32serviceutil.ServiceFramework):
                         logger.error(f"Failed to update pipeline status to error: {status_err}")
         except Exception as top_level_exc:
             logger.exception(f"Uncaught exception in monitor_redis_queue: {top_level_exc}")
-
 
 if __name__ == '__main__':
     if len(sys.argv) > 1:
