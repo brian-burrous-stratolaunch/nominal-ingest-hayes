@@ -7,19 +7,23 @@ This monorepo contains all code and configuration for the Nominal Ingest App pla
 - **backend/**: FastAPI API, SQLAlchemy ORM, Prometheus metrics, Redis pub/sub, PostgreSQL database
 - **docker/**: Docker Compose and containerization for all services (backend, frontend, db, redis, nginx, prometheus)
 - **ingest_agent/**: Python script that processes the Redis job queue and extracts/processes/ingest data into Nominal
+- **scripts/**: Python scripts for simple ingest
 - **.github/**: Copilot instructions
 
 ---
 
 ## Quick Start
 
-### 0. Ingest Agent
+### 0. Ingest Agent (Windows Service)
 Handles ingestion of data files and parsing utilities.
 Located in `ingest_agent/`.
-To run the agent:
-```sh
+To install and run the agent as a Windows service:
+```powershell
 cd ingest_agent
-python NominalIngestAgent.py
+python NominalIngestService.py install   # Install the service
+python NominalIngestService.py start     # Start the service
+python NominalIngestService.py stop      # Stop the service
+python NominalIngestService.py remove    # Uninstall the service
 # See ingest_agent/README.md for details and options
 ```
 
