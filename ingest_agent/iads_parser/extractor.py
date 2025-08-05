@@ -166,6 +166,8 @@ class IadsExtractor:
             naive_start = start_time.replace(tzinfo=None)
             naive_archive = archive_start.replace(tzinfo=None)
             self._start_offset = naive_start - naive_archive
+        else:
+            self._start_offset = None
 
         total_points = sum(
             [
