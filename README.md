@@ -7,7 +7,7 @@ This monorepo contains all code and configuration for the Nominal Ingest App pla
 - **backend/**: FastAPI API, SQLAlchemy ORM, Prometheus metrics, Redis pub/sub, PostgreSQL database
 - **docker/**: Docker Compose and containerization for all services (backend, frontend, db, redis, nginx, prometheus)
 - **ingest_agent/**: Python script that processes the Redis job queue and extracts/processes/ingest data into Nominal
-- **.github/**: Copilot instructions and CI/CD config
+- **.github/**: Copilot instructions
 
 ---
 
