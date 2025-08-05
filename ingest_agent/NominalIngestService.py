@@ -1,4 +1,5 @@
 import multiprocessing
+import uuid
 if __name__ == '__main__':
     multiprocessing.freeze_support()
 
@@ -56,10 +57,11 @@ def update_pipeline_status(pipeline_uuid, status_type, api_url=None):
     import requests
     if api_url is None:
         api_url = os.environ.get("VITE_API_URL", "http://10.6.4.58:8001")
-    endpoint = f"{api_url}/api/pipelines/{pipeline_uuid}/status"
+    put_endpoint = f"{api_url}/api/pipelines/{pipeline_uuid}/status"
     payload = {"status_type": status_type}
+    logging.getLogger("IadsExtractor.Monitor").debug(f"Updating pipeline status: {payload}")
     try:
-        resp = requests.put(endpoint, json=payload, timeout=10)
+        resp = requests.put(put_endpoint, json=payload, timeout=10)
         resp.raise_for_status()
     except Exception as e:
         logging.getLogger("IadsExtractor.Monitor").error(f"Failed to update pipeline status for {pipeline_uuid}: {e}")
@@ -159,7 +161,9 @@ class NominalIngestService(win32serviceutil.ServiceFramework):
                         update_pipeline_status(pipeline_uuid, "error")
                         continue
 
-                    source_dir = pipeline_info.get("source_dir", "")
+                    logger.info(f"Pipeline info: {pipeline_info}")
+
+                    source_dir = pipeline_info.get("source_directory", "")
                     dataset_rid = pipeline_info.get("dataset_rid", "")
                     recurring = pipeline_info.get("recurring", False)
 
@@ -204,7 +208,7 @@ class NominalIngestService(win32serviceutil.ServiceFramework):
                             h = hash_pfconfig_file(subfolder)
                             if h and h not in ingested_hashes:
                                 logger.info(f"Ingesting new subfolder: {subfolder}")
-                                update_pipeline_status(pipeline_uuid, "Running")
+                                update_pipeline_status(pipeline_uuid, "running")
                                 with IadsExtractor(subfolder, client) as extractor:
                                     extractor.stream_to_nominal(ds.rid)
                                 new_hashes.add(h)
@@ -212,12 +216,12 @@ class NominalIngestService(win32serviceutil.ServiceFramework):
                         all_hashes = list(ingested_hashes | new_hashes)
                         with open(hashes_file, "w") as f:
                             _json.dump(all_hashes, f)
-                        update_pipeline_status(pipeline_uuid, "Ready")
+                        update_pipeline_status(pipeline_uuid, "ready")
                     else:
-                        update_pipeline_status(pipeline_uuid, "Running")
+                        update_pipeline_status(pipeline_uuid, "running")
                         with IadsExtractor(flight_dir, client) as extractor:
                             extractor.stream_to_nominal(ds.rid)
-                        update_pipeline_status(pipeline_uuid, "Done")
+                        update_pipeline_status(pipeline_uuid, "done")
                 except Exception as e:
                     logger.error(f"Failed to process job: {job_line}\nError: {e}")
                     # Update pipeline status to error

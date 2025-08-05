@@ -12,7 +12,6 @@ from fastapi.responses import JSONResponse
 import os
 import redis.asyncio as redis
 
-
 router = APIRouter(prefix="/api/pipelines", tags=["pipelines"])
 
 @router.get("/asset_types", response_model=List[str], dependencies=[])
@@ -74,6 +73,25 @@ async def update_pipeline(pipeline_uuid: UUID, pipeline: schemas_pipelines.Pipel
         raise HTTPException(status_code=400, detail="Cannot modify a queued or running pipeline.")
     for key, value in pipeline.model_dump().items():
         setattr(db_pipeline, key, value)
+    db.commit()
+    db.refresh(db_pipeline)
+    # Notify websockets
+    r = await redis.from_url(os.getenv("REDIS_URL", "redis://localhost:6379/0"), decode_responses=True)
+    await r.publish("ws_broadcast", "refresh")
+    await r.close()
+    return db_pipeline
+
+# Status-only update route
+from pydantic import BaseModel
+class PipelineStatusUpdate(BaseModel):
+    status_type: str
+
+@router.put("/{pipeline_uuid}/status", response_model=schemas_pipelines.PipelineOut)
+async def update_pipeline_status_only(pipeline_uuid: UUID, status_update: PipelineStatusUpdate, db: Session = Depends(get_db)):
+    db_pipeline = db.query(models_pipelines.Pipeline).filter(models_pipelines.Pipeline.pipeline_uuid == pipeline_uuid).first()
+    if not db_pipeline:
+        raise HTTPException(status_code=404, detail="Pipeline not found")
+    db_pipeline.status_type = status_update.status_type
     db.commit()
     db.refresh(db_pipeline)
     # Notify websockets
