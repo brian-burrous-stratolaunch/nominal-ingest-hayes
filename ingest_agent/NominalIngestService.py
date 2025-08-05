@@ -59,7 +59,7 @@ def update_pipeline_status(pipeline_uuid, status_type, api_url=None):
         api_url = os.environ.get("VITE_API_URL", "http://10.6.4.58:8001")
     put_endpoint = f"{api_url}/api/pipelines/{pipeline_uuid}/status"
     payload = {"status_type": status_type}
-    logging.getLogger("IadsExtractor.Monitor").debug(f"Updating pipeline status: {payload}")
+    logging.getLogger("IadsExtractor.Monitor").debug(f"Updating pipeline status for {pipeline_uuid}: {payload}")
     try:
         resp = requests.put(put_endpoint, json=payload, timeout=10)
         resp.raise_for_status()
