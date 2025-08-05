@@ -191,21 +191,13 @@ class IadsExtractor:
         logger.info("Starting read tasks with %d read groups and %d workers", len(groups), self._num_extract_workers)
         read_futures = []
         for _, read_group in groups:
-            if (self._start_offset is not None):
-                reader = _ExtractWorker(
-                    self.archive_path,
-                    batch_size=self._extract_batch_size,
-                    start=self._start_offset,
-                    output_queue=self._encode_queue,
-                    ctr=self._points_extracted_ctr,
-                )
-            else:
-                reader = _ExtractWorker(
-                    self.archive_path,
-                    batch_size=self._extract_batch_size,
-                    output_queue=self._encode_queue,
-                    ctr=self._points_extracted_ctr,
-                )
+            reader = _ExtractWorker(
+                self.archive_path,
+                batch_size=self._extract_batch_size,
+                start=self._start_offset,
+                output_queue=self._encode_queue,
+                ctr=self._points_extracted_ctr,
+            )
             nodes = [scanner.channels()[channel_name] for channel_name in read_group]
             # future = self._extract_pool.submit(self._extract_batches, nodes)
             future = self._extract_pool.submit(reader.extract, nodes)
