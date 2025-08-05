@@ -19,7 +19,6 @@ if (Get-Service -Name "NominalIngestAgent" -ErrorAction SilentlyContinue) {
 pip install --upgrade pip
 pip install -r requirements.txt
 
-
 # Build the PyInstaller executable
 Write-Host "Building PyInstaller executable..."
 pyinstaller --onefile --hidden-import=win32timezone NominalIngestService.py
