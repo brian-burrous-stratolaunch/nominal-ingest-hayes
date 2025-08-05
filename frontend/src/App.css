@@ -35,6 +35,8 @@
 
 .card {
   padding: 2em;
+  box-shadow: 0 4px 24px 0 rgba(255,255,255,0.08), 0 1.5px 6px 0 rgba(0,0,0,0.32);
+  border-radius: 1em;
 }
 
 .read-the-docs {
