@@ -11,7 +11,7 @@ export interface Pipeline {
   last_scan_time: string | null;
   status_type: string;
   asset_type: string;
-  asset_id: string;
+  asset_id: number | '';
   dataset_type: string;
 }
 

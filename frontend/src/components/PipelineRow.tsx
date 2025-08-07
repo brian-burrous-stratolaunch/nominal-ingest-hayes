@@ -35,7 +35,7 @@ const PipelineRow: React.FC<PipelineRowProps> = ({ pipeline, anchorEl, onMenuOpe
       <Box sx={{ flex: 1, minWidth: 120, textAlign: 'center' }}>{pipeline.last_scan_time || 'N/A'}</Box>
       <Box sx={{ flex: 1, minWidth: 120, textAlign: 'center' }}>{pipeline.asset_type}</Box>
       <Box sx={{ flex: 1, minWidth: 120, textAlign: 'center' }}>
-        <CopyButton value={pipeline.asset_id} />
+        <CopyButton value={pipeline.asset_id !== undefined && pipeline.asset_id !== null ? String(pipeline.asset_id) : ''} />
       </Box>
       <Box sx={{ flex: 1, minWidth: 120, textAlign: 'center' }}>{pipeline.dataset_type}</Box>
       {/* Menu button in its own column, not sticky, no header */}

@@ -1,4 +1,4 @@
-from sqlalchemy import Column, String, Boolean, DateTime, Enum
+from sqlalchemy import Column, String, Boolean, DateTime, Enum, Integer
 from sqlalchemy.dialects.postgresql import UUID
 import uuid
 from app.db import Base
@@ -16,6 +16,7 @@ class StatusTypeEnum(str, enum.Enum):
 class Pipeline(Base):
     __tablename__ = "pipelines"
     pipeline_uuid = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    ingest_uuid = Column(UUID(as_uuid=True), nullable=False)
     pipeline_name = Column(String, nullable=False)
     dataset_rid = Column(String, nullable=False)
     source_directory = Column(String, nullable=False)
@@ -25,5 +26,5 @@ class Pipeline(Base):
     last_scan_time = Column(DateTime, nullable=True)
     status_type = Column(Enum(StatusTypeEnum), nullable=False)
     asset_type = Column(String, nullable=False)
-    asset_id = Column(UUID(as_uuid=True), nullable=False, default=uuid.uuid4)
+    asset_id = Column(Integer, nullable=False)
     dataset_type = Column(String, nullable=False)

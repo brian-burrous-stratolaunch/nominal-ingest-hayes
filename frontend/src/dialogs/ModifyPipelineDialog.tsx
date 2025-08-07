@@ -30,7 +30,8 @@ const ModifyPipelineDialog: React.FC<Props> = ({ open, onClose, pipeline, onModi
     !!form.dataset_rid &&
     !!form.source_directory &&
     !!form.asset_type &&
-    !!form.dataset_type;
+    !!form.dataset_type &&
+    typeof form.asset_id === 'number' && Number.isInteger(form.asset_id) && form.asset_id > 0;
 
   useEffect(() => {
     if (!open) return;
@@ -49,7 +50,12 @@ const ModifyPipelineDialog: React.FC<Props> = ({ open, onClose, pipeline, onModi
     const { name, value, type, checked } = e.target;
     setForm(f => ({
       ...f,
-      [name]: type === 'checkbox' ? checked : value,
+      [name]:
+        type === 'checkbox'
+          ? checked
+          : name === 'asset_id'
+          ? value === '' ? '' : Math.max(0, parseInt(value.replace(/\D/g, ''), 10) || 0)
+          : value,
     }));
   };
 
@@ -66,7 +72,7 @@ const ModifyPipelineDialog: React.FC<Props> = ({ open, onClose, pipeline, onModi
   return (
     <Dialog open={open} onClose={onClose}>
       <DialogTitle>Modify Pipeline</DialogTitle>
-      <DialogContent>
+      <DialogContent sx={{ minWidth: 480 }}>
         <TextField
           margin="dense"
           label="Pipeline Name"
@@ -107,10 +113,6 @@ const ModifyPipelineDialog: React.FC<Props> = ({ open, onClose, pipeline, onModi
           onChange={handleInputChange}
           fullWidth
         />
-        <FormControlLabel
-          control={<Checkbox checked={form.recurring} onChange={handleInputChange} name="recurring" />}
-          label="Recurring"
-        />
         <Autocomplete
           freeSolo
           options={assetTypes}
@@ -121,6 +123,25 @@ const ModifyPipelineDialog: React.FC<Props> = ({ open, onClose, pipeline, onModi
             <TextField {...params} label="Asset Type" margin="dense" fullWidth />
           )}
         />
+        {form.asset_type && (
+          <TextField
+            margin="dense"
+            label="Asset ID"
+            name="asset_id"
+            type="number"
+            inputProps={{ min: 1, step: 1 }}
+            value={form.asset_id === undefined ? '' : form.asset_id}
+            onChange={handleInputChange}
+            fullWidth
+            error={form.asset_id !== undefined && (isNaN(Number(form.asset_id)) || Number(form.asset_id) <= 0)}
+            helperText={form.asset_id !== undefined && (isNaN(Number(form.asset_id)) || Number(form.asset_id) <= 0) ? 'Asset ID must be a positive integer' : ''}
+          />
+        )}
+        <FormControlLabel
+          control={<Checkbox checked={form.recurring} onChange={handleInputChange} name="recurring" />}
+          label="Recurring"
+        />
+        {/* Asset Type and Asset ID handled above */}
         <Autocomplete
           freeSolo
           options={datasetTypes}

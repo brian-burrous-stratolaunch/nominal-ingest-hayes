@@ -8,6 +8,7 @@ export interface CreatePipelineInput {
   dataset_rid: string;
   source_directory: string;
   recurring: boolean;
+  asset_id: number | '';
   asset_type: string;
   dataset_type: string;
 }
@@ -24,7 +25,7 @@ function generateUUID() {
 export const createPipeline = async (input: CreatePipelineInput): Promise<Pipeline> => {
   const payload = {
     ...input,
-    asset_id: generateUUID(),
+    ingest_uuid: generateUUID(),
     status_type: 'ready',
   };
   const response = await axios.post(`${apiUrl}/pipelines/`, payload);

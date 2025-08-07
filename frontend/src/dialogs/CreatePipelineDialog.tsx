@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from 'react';
+import { IconButton, Popover, Typography, Box } from '@mui/material';
+import HelpOutlineIcon from '@mui/icons-material/HelpOutline';
 import { Dialog, DialogTitle, DialogContent, DialogActions, Button, TextField, Checkbox, FormControlLabel, CircularProgress } from '@mui/material';
 import Autocomplete from '@mui/material/Autocomplete';
 import { createPipeline } from '../api/pipelines';
@@ -13,6 +15,16 @@ interface Props {
 }
 
 const CreatePipelineDialog: React.FC<Props> = ({ open, onClose, onCreated }) => {
+  // Help popover state and handlers
+  const [helpAnchorEl, setHelpAnchorEl] = useState<null | HTMLElement>(null);
+  const handleHelpOpen = (event: React.MouseEvent<HTMLElement>) => {
+    setHelpAnchorEl(event.currentTarget);
+  };
+  const handleHelpClose = () => {
+    setHelpAnchorEl(null);
+  };
+  const helpOpen = Boolean(helpAnchorEl);
+
   const [form, setForm] = useState<CreatePipelineInput>({
     pipeline_name: '',
     dataset_rid: '',
@@ -20,6 +32,7 @@ const CreatePipelineDialog: React.FC<Props> = ({ open, onClose, onCreated }) => 
     recurring: false,
     asset_type: '',
     dataset_type: '',
+    asset_id: '',
   });
   const [assetTypes, setAssetTypes] = useState<string[]>([]);
   const [datasetTypes, setDatasetTypes] = useState<string[]>([]);
@@ -44,7 +57,12 @@ const CreatePipelineDialog: React.FC<Props> = ({ open, onClose, onCreated }) => 
     const { name, value, type, checked } = e.target;
     setForm((f: CreatePipelineInput) => ({
       ...f,
-      [name]: type === 'checkbox' ? checked : value,
+      [name]:
+        type === 'checkbox'
+          ? checked
+          : name === 'asset_id'
+          ? value === '' ? '' : Math.max(0, parseInt(value.replace(/\D/g, ''), 10) || 0)
+          : value,
     }));
   };
 
@@ -61,6 +79,7 @@ const CreatePipelineDialog: React.FC<Props> = ({ open, onClose, onCreated }) => 
         recurring: false,
         asset_type: '',
         dataset_type: '',
+        asset_id: '',
       });
     } finally {
       setLoading(false);
@@ -73,12 +92,36 @@ const CreatePipelineDialog: React.FC<Props> = ({ open, onClose, onCreated }) => 
     !!form.dataset_rid &&
     !!form.source_directory &&
     !!form.asset_type &&
-    !!form.dataset_type;
+    !!form.dataset_type &&
+    typeof form.asset_id === 'number' && Number.isInteger(form.asset_id) && form.asset_id > 0;
 
   return (
     <Dialog open={open} onClose={onClose}>
-      <DialogTitle>Create Pipeline</DialogTitle>
-      <DialogContent>
+      <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+        Create Pipeline
+        <IconButton size="small" onClick={handleHelpOpen} aria-label="Help" sx={{ ml: 'auto' }}>
+          <HelpOutlineIcon fontSize="small" />
+        </IconButton>
+        <Popover
+          open={helpOpen}
+          anchorEl={helpAnchorEl}
+          onClose={handleHelpClose}
+          anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+          transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+        >
+          <Box sx={{ p: 2, maxWidth: 350 }}>
+            <Typography variant="subtitle1" gutterBottom>Field Explanations</Typography>
+            <Typography variant="body2"><b>Pipeline Name</b>: A unique name for this pipeline.</Typography>
+            <Typography variant="body2"><b>Dataset</b>: The dataset this pipeline will ingest into.</Typography>
+            <Typography variant="body2"><b>Source Directory</b>: The directory to scan for new data (if recurring) or ingest.</Typography>
+            <Typography variant="body2"><b>Recurring</b>: If checked, the pipeline will run on a schedule.</Typography>
+            <Typography variant="body2"><b>Asset Type</b>: The vehicle/asset type.</Typography>
+            <Typography variant="body2"><b>Asset ID</b>: The positive integer ID for the asset (e.g. for TA2 data, mark asset_type as talon and asset_id as 2).</Typography>
+            <Typography variant="body2"><b>Dataset Type</b>: The type of data to ingest.</Typography>
+          </Box>
+        </Popover>
+      </DialogTitle>
+      <DialogContent sx={{ minWidth: 480 }}>
         <TextField
           margin="dense"
           label="Pipeline Name"
@@ -119,10 +162,6 @@ const CreatePipelineDialog: React.FC<Props> = ({ open, onClose, onCreated }) => 
           onChange={handleInputChange}
           fullWidth
         />
-        <FormControlLabel
-          control={<Checkbox checked={form.recurring} onChange={handleInputChange} name="recurring" />}
-          label="Recurring"
-        />
         <Autocomplete
           freeSolo
           options={assetTypes}
@@ -133,6 +172,25 @@ const CreatePipelineDialog: React.FC<Props> = ({ open, onClose, onCreated }) => 
             <TextField {...params} label="Asset Type" margin="dense" fullWidth />
           )}
         />
+        {form.asset_type && (
+          <TextField
+            margin="dense"
+            label="Asset ID"
+            name="asset_id"
+            type="number"
+            inputProps={{ min: 1, step: 1 }}
+            value={form.asset_id === undefined ? '' : form.asset_id}
+            onChange={handleInputChange}
+            fullWidth
+            error={form.asset_id !== undefined && (isNaN(Number(form.asset_id)) || Number(form.asset_id) <= 0)}
+            helperText={form.asset_id !== undefined && (isNaN(Number(form.asset_id)) || Number(form.asset_id) <= 0) ? 'Asset ID must be a positive integer' : ''}
+          />
+        )}
+        <FormControlLabel
+          control={<Checkbox checked={form.recurring} onChange={handleInputChange} name="recurring" />}
+          label="Recurring"
+        />
+        {/* Asset Type and Asset ID handled above */}
         <Autocomplete
           freeSolo
           options={datasetTypes}

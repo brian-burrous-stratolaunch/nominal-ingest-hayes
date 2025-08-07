@@ -14,6 +14,7 @@ class StatusTypeEnum(str, enum.Enum):
     # Add more as needed
 
 class PipelineBase(BaseModel):
+    ingest_uuid: UUID = Field(default_factory=UUID)
     pipeline_name: str
     dataset_rid: str
     source_directory: str
@@ -22,7 +23,7 @@ class PipelineBase(BaseModel):
     last_ingest_time: Optional[datetime] = None
     last_scan_time: Optional[datetime] = None
     asset_type: str
-    asset_id: UUID
+    asset_id: int
     dataset_type: str
     status_type: StatusTypeEnum
 
