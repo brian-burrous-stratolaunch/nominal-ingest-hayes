@@ -6,6 +6,8 @@ import PlayArrowIcon from '@mui/icons-material/PlayArrow';
 import ArchiveIcon from '@mui/icons-material/Archive';
 import RadioButtonUncheckedIcon from '@mui/icons-material/RadioButtonUnchecked';
 
+import React from 'react';
+
 export const statusIcon = (status: string) => {
   switch (status) {
     case 'done':
@@ -13,7 +15,11 @@ export const statusIcon = (status: string) => {
     case 'error':
       return <ErrorIcon color="error" titleAccess="Error" />;
     case 'running':
-      return <AutorenewIcon color="primary" titleAccess="Running" />;
+      return (
+        <span style={{ display: 'inline-flex', animation: 'spin 1s linear infinite' }}>
+          <AutorenewIcon color="primary" titleAccess="Running" />
+        </span>
+      );
     case 'queued':
       return <HourglassEmptyIcon color="warning" titleAccess="Queued" />;
     case 'ready':
@@ -25,3 +31,8 @@ export const statusIcon = (status: string) => {
       return <RadioButtonUncheckedIcon color="disabled" titleAccess={status} />;
   }
 };
+
+// Add global CSS for spin animation
+const style = document.createElement('style');
+style.innerHTML = `@keyframes spin { 100% { transform: rotate(360deg); } }`;
+document.head.appendChild(style);
