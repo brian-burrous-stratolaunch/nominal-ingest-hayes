@@ -125,7 +125,7 @@ class NominalIngestService(win32serviceutil.ServiceFramework):
         import requests
         import redis
         import nominal
-        from iads_parser.extractor import IadsExtractor
+        from nominal_ingest.iads_parser.extractor import IadsExtractor
         logger = logging.getLogger("IadsExtractor.Monitor")
         try:
             logger.info(f"Starting Redis queue monitor on {queue_name}")
@@ -240,17 +240,9 @@ class NominalIngestService(win32serviceutil.ServiceFramework):
             logger.exception(f"Uncaught exception in monitor_redis_queue: {top_level_exc}")
 
 if __name__ == '__main__':
-    if len(sys.argv) > 1:
-        # Called by Windows shell. Handling arguments such as: install, remove, start, stop, etc.
-        win32serviceutil.HandleCommandLine(NominalIngestService)
+    if len(sys.argv) == 1:
+        servicemanager.Initialize()
+        servicemanager.PrepareToHostSingle(NominalIngestService)
+        servicemanager.StartServiceCtrlDispatcher()
     else:
-        # If run directly (not as a service), run the ingest agent in standalone mode
-        logging.info("Running NominalIngestAgent in standalone mode (not as a Windows Service)")
-        service = NominalIngestService(args=None)
-        try:
-            service.monitor_redis_queue()
-        except KeyboardInterrupt:
-            logging.info("KeyboardInterrupt received. Shutting down agent.")
-            service.shutdown_event.set()
-        except Exception as e:
-            logging.exception(f"Exception in standalone agent: {e}")
+        win32serviceutil.HandleCommandLine(NominalIngestService)
