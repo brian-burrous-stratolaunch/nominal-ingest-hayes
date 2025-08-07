@@ -127,6 +127,7 @@ const CreatePipelineDialog: React.FC<Props> = ({ open, onClose, onCreated }) => 
             <Typography variant="body2"><b>Asset ID</b>: The positive integer ID for the asset (e.g. for TA2 data, mark asset_type as talon and asset_id as 2).</Typography>
             <Typography variant="body2"><b>Dataset Type</b>: The type of data to ingest.</Typography>
             <Typography variant="body2"><b>Test Type</b>: The test or mission type for this pipeline (e.g. vehicle, flight, etc.).</Typography>
+            <Typography variant="body2"><b>Recurring</b>: If checked, the pipeline will run on a schedule.</Typography>
           </Box>
         </Popover>
       </DialogTitle>
@@ -195,11 +196,6 @@ const CreatePipelineDialog: React.FC<Props> = ({ open, onClose, onCreated }) => 
             helperText={form.asset_id !== undefined && (isNaN(Number(form.asset_id)) || Number(form.asset_id) <= 0) ? 'Asset ID must be a positive integer' : ''}
           />
         )}
-        <FormControlLabel
-          control={<Checkbox checked={form.recurring} onChange={handleInputChange} name="recurring" />}
-          label="Recurring"
-        />
-        {/* Asset Type and Asset ID handled above */}
         <Autocomplete
           freeSolo
           options={datasetTypes}
@@ -219,6 +215,10 @@ const CreatePipelineDialog: React.FC<Props> = ({ open, onClose, onCreated }) => 
           renderInput={params => (
             <TextField {...params} label="Test Type" margin="dense" fullWidth />
           )}
+        />
+        <FormControlLabel
+          control={<Checkbox checked={form.recurring} onChange={handleInputChange} name="recurring" />}
+          label="Recurring"
         />
       </DialogContent>
       <DialogActions>

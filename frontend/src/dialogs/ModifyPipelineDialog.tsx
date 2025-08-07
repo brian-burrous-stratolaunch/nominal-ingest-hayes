@@ -143,11 +143,6 @@ const ModifyPipelineDialog: React.FC<Props> = ({ open, onClose, pipeline, onModi
             helperText={form.asset_id !== undefined && (isNaN(Number(form.asset_id)) || Number(form.asset_id) <= 0) ? 'Asset ID must be a positive integer' : ''}
           />
         )}
-        <FormControlLabel
-          control={<Checkbox checked={form.recurring} onChange={handleInputChange} name="recurring" />}
-          label="Recurring"
-        />
-        {/* Asset Type and Asset ID handled above */}
         <Autocomplete
           freeSolo
           options={datasetTypes}
@@ -167,6 +162,10 @@ const ModifyPipelineDialog: React.FC<Props> = ({ open, onClose, pipeline, onModi
           renderInput={params => (
             <TextField {...params} label="Test Type" margin="dense" fullWidth />
           )}
+        />
+        <FormControlLabel
+          control={<Checkbox checked={form.recurring} onChange={handleInputChange} name="recurring" />}
+          label="Recurring"
         />
       </DialogContent>
       <DialogActions>
