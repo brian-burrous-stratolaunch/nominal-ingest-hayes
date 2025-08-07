@@ -7,37 +7,16 @@ import os
 import sys
 import logging
 import threading
-import time
-import json
 import pathlib
 
-# Set up a single logger and handler for all logging
-service_log_handler = logging.FileHandler('service.log')
-service_log_handler.setLevel(logging.DEBUG)
-formatter = logging.Formatter('%(asctime)s %(levelname)s %(name)s %(message)s')
-service_log_handler.setFormatter(formatter)
 
-root_logger = logging.getLogger()
-root_logger.setLevel(logging.DEBUG)
-# Remove any existing handlers
-for h in root_logger.handlers[:]:
-    root_logger.removeHandler(h)
-root_logger.addHandler(service_log_handler)
-
-# Ensure 'IadsExtractor.Monitor' logger also uses the same handler
-logging.getLogger('IadsExtractor.Monitor').setLevel(logging.DEBUG)
-logging.getLogger('IadsExtractor.Monitor').handlers = []
-logging.getLogger('IadsExtractor.Monitor').propagate = True
-
+# Simplified logging: all logs to service.log at DEBUG level
+logging.basicConfig(
+    filename='service.log',
+    level=logging.DEBUG,
+    format='%(asctime)s %(levelname)s %(name)s %(message)s'
+)
 logging.debug("Starting NominalIngestService.py")
-
-# Force working directory to the parent of the executable (PyInstaller) or script directory
-# if getattr(sys, 'frozen', False):
-#     workdir = os.path.dirname(os.path.dirname(sys.executable))
-# else:
-#     workdir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-# os.chdir(workdir)
-# logging.debug(f"Working directory forced to parent: {os.getcwd()}")
 
 # Windows service imports
 import win32serviceutil
@@ -177,68 +156,85 @@ class NominalIngestService(win32serviceutil.ServiceFramework):
                         update_pipeline_status(pipeline_uuid, "error")
                         continue
 
+
+                    import shutil
                     flight_dir = pathlib.Path(source_dir)
                     if not flight_dir.exists():
                         logger.error(f"Source directory {source_dir} does not exist.")
                         update_pipeline_status(pipeline_uuid, "error")
                         continue
 
-                    client = nominal.NominalClient.from_profile("stratolaunch")
-                    ds = client.get_dataset(dataset_rid)
-                    logger.info("Using dataset with rid: %s", ds.rid)
-
-                    def hash_pfconfig_file(subfolder: pathlib.Path):
-                        import hashlib
-                        pfconfig_path = subfolder / "pfConfig"
-                        if pfconfig_path.exists() and pfconfig_path.is_file():
-                            with open(pfconfig_path, "rb") as f:
-                                contents = f.read()
-                            return hashlib.sha256(contents).hexdigest()
-                        else:
-                            return None
-
-                    hashes_file = flight_dir / ".ingested_hashes.json"
-                    import json as _json
-                    if recurring:
-                        # Load previous hashes
-                        if hashes_file.exists():
-                            with open(hashes_file, "r") as f:
-                                ingested_hashes = set(_json.load(f))
-                        else:
-                            ingested_hashes = set()
-                        # Find subfolders
-                        subfolders = [p for p in flight_dir.iterdir() if p.is_dir()]
-                        new_hashes = set()
-                        for subfolder in subfolders:
-                            h = hash_pfconfig_file(subfolder)
-                            if h and h not in ingested_hashes:
-                                logger.info(f"Ingesting new subfolder: {subfolder}")
-                                update_pipeline_status(pipeline_uuid, "running")
-                                with IadsExtractor(subfolder, client, tags={
-                                    "asset_type": asset_type, 
-                                    "asset_id": str(asset_id), 
-                                    "dataset_type": dataset_type, 
-                                    "ingest_uuid": ingest_uuid, 
-                                    "test_type": test_type
-                                }) as extractor:
-                                    extractor.stream_to_nominal(ds.rid)
-                                new_hashes.add(h)
-                        # Update hashes file
-                        all_hashes = list(ingested_hashes | new_hashes)
-                        with open(hashes_file, "w") as f:
-                            _json.dump(all_hashes, f)
-                        update_pipeline_status(pipeline_uuid, "ready")
+                    # Determine the parent of the code directory (works for script and PyInstaller)
+                    import sys
+                    if getattr(sys, 'frozen', False):
+                        code_dir = pathlib.Path(sys.executable).parent
                     else:
-                        update_pipeline_status(pipeline_uuid, "running")
-                        with IadsExtractor(flight_dir, client, tags={
-                            "asset_type": asset_type,
-                            "asset_id": str(asset_id),
-                            "dataset_type": dataset_type,
-                            "ingest_uuid": ingest_uuid,
-                            "test_type": test_type
-                        }) as extractor:
-                            extractor.stream_to_nominal(ds.rid)
-                        update_pipeline_status(pipeline_uuid, "done")
+                        code_dir = pathlib.Path(__file__).parent
+                    parent_dir = code_dir.parent
+
+                    # Use tempfile in the parent of the code directory
+                    import tempfile
+                    with tempfile.TemporaryDirectory(dir=parent_dir) as tmpdir:
+                        local_flight_dir = pathlib.Path(tmpdir) / flight_dir.name
+                        shutil.copytree(flight_dir, local_flight_dir)
+                        logger.info(f"Copied {flight_dir} to {local_flight_dir}")
+
+                        client = nominal.NominalClient.from_profile("stratolaunch")
+                        ds = client.get_dataset(dataset_rid)
+                        logger.info("Using dataset with rid: %s", ds.rid)
+
+                        def hash_pfconfig_file(subfolder: pathlib.Path):
+                            import hashlib
+                            pfconfig_path = subfolder / "pfConfig"
+                            if pfconfig_path.exists() and pfconfig_path.is_file():
+                                with open(pfconfig_path, "rb") as f:
+                                    contents = f.read()
+                                return hashlib.sha256(contents).hexdigest()
+                            else:
+                                return None
+
+                        hashes_file = local_flight_dir / ".ingested_hashes.json"
+                        import json as _json
+                        if recurring:
+                            # Load previous hashes
+                            if hashes_file.exists():
+                                with open(hashes_file, "r") as f:
+                                    ingested_hashes = set(_json.load(f))
+                            else:
+                                ingested_hashes = set()
+                            # Find subfolders
+                            subfolders = [p for p in local_flight_dir.iterdir() if p.is_dir()]
+                            new_hashes = set()
+                            for subfolder in subfolders:
+                                h = hash_pfconfig_file(subfolder)
+                                if h and h not in ingested_hashes:
+                                    logger.info(f"Ingesting new subfolder: {subfolder}")
+                                    update_pipeline_status(pipeline_uuid, "running")
+                                    with IadsExtractor(subfolder, client, tags={
+                                        "asset_type": asset_type, 
+                                        "asset_id": str(asset_id), 
+                                        "dataset_type": dataset_type, 
+                                        "ingest_uuid": ingest_uuid, 
+                                        "test_type": test_type
+                                    }) as extractor:
+                                        extractor.stream_to_nominal(ds.rid)
+                                    new_hashes.add(h)
+                            # Update hashes file
+                            all_hashes = list(ingested_hashes | new_hashes)
+                            with open(hashes_file, "w") as f:
+                                _json.dump(all_hashes, f)
+                            update_pipeline_status(pipeline_uuid, "ready")
+                        else:
+                            update_pipeline_status(pipeline_uuid, "running")
+                            with IadsExtractor(local_flight_dir, client, tags={
+                                "asset_type": asset_type,
+                                "asset_id": str(asset_id),
+                                "dataset_type": dataset_type,
+                                "ingest_uuid": ingest_uuid,
+                                "test_type": test_type
+                            }) as extractor:
+                                extractor.stream_to_nominal(ds.rid)
+                            update_pipeline_status(pipeline_uuid, "done")
                 except Exception as e:
                     logger.error(f"Failed to process job: {job_line}\nError: {e}")
                     # Update pipeline status to error
