@@ -33,9 +33,11 @@ const CreatePipelineDialog: React.FC<Props> = ({ open, onClose, onCreated }) => 
     asset_type: '',
     dataset_type: '',
     asset_id: '',
+    test_type: '',
   });
   const [assetTypes, setAssetTypes] = useState<string[]>([]);
   const [datasetTypes, setDatasetTypes] = useState<string[]>([]);
+  const [testTypes, setTestTypes] = useState<string[]>([]);
   const [datasets, setDatasets] = useState<Dataset[]>([]);
   const [loading, setLoading] = useState(false); // for form submission
   const [datasetsLoading, setDatasetsLoading] = useState(false); // for datasets fetch
@@ -46,6 +48,11 @@ const CreatePipelineDialog: React.FC<Props> = ({ open, onClose, onCreated }) => 
       fetchAssetTypes().then(setAssetTypes);
       fetchDatasetTypes().then(setDatasetTypes);
     });
+    // Fetch test types
+    fetch('/api/pipelines/test_types')
+      .then(res => res.json())
+      .then(setTestTypes)
+      .catch(() => setTestTypes([]));
     setDatasetsLoading(true);
     fetchDatasets()
       .then(setDatasets)
@@ -80,6 +87,7 @@ const CreatePipelineDialog: React.FC<Props> = ({ open, onClose, onCreated }) => 
         asset_type: '',
         dataset_type: '',
         asset_id: '',
+        test_type: '',
       });
     } finally {
       setLoading(false);
@@ -118,6 +126,7 @@ const CreatePipelineDialog: React.FC<Props> = ({ open, onClose, onCreated }) => 
             <Typography variant="body2"><b>Asset Type</b>: The vehicle/asset type.</Typography>
             <Typography variant="body2"><b>Asset ID</b>: The positive integer ID for the asset (e.g. for TA2 data, mark asset_type as talon and asset_id as 2).</Typography>
             <Typography variant="body2"><b>Dataset Type</b>: The type of data to ingest.</Typography>
+            <Typography variant="body2"><b>Test Type</b>: The test or mission type for this pipeline (e.g. vehicle, flight, etc.).</Typography>
           </Box>
         </Popover>
       </DialogTitle>
@@ -199,6 +208,16 @@ const CreatePipelineDialog: React.FC<Props> = ({ open, onClose, onCreated }) => 
           onInputChange={(_, value) => setForm(f => ({ ...f, dataset_type: value }))}
           renderInput={params => (
             <TextField {...params} label="Dataset Type" margin="dense" fullWidth />
+          )}
+        />
+        <Autocomplete
+          freeSolo
+          options={testTypes}
+          value={form.test_type}
+          onChange={(_, value) => setForm(f => ({ ...f, test_type: value || '' }))}
+          onInputChange={(_, value) => setForm(f => ({ ...f, test_type: value }))}
+          renderInput={params => (
+            <TextField {...params} label="Test Type" margin="dense" fullWidth />
           )}
         />
       </DialogContent>

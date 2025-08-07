@@ -166,6 +166,11 @@ class NominalIngestService(win32serviceutil.ServiceFramework):
                     source_dir = pipeline_info.get("source_directory", "")
                     dataset_rid = pipeline_info.get("dataset_rid", "")
                     recurring = pipeline_info.get("recurring", False)
+                    ingest_uuid = pipeline_info.get("ingest_uuid", str(uuid.uuid4()))
+                    asset_type = pipeline_info.get("asset_type", "")
+                    asset_id = pipeline_info.get("asset_id", 1)
+                    dataset_type = pipeline_info.get("dataset_type", "")
+                    test_type = pipeline_info.get("test_type", "")
 
                     if not source_dir or not dataset_rid:
                         logger.error(f"Pipeline info missing required fields for {pipeline_uuid}")
@@ -209,7 +214,13 @@ class NominalIngestService(win32serviceutil.ServiceFramework):
                             if h and h not in ingested_hashes:
                                 logger.info(f"Ingesting new subfolder: {subfolder}")
                                 update_pipeline_status(pipeline_uuid, "running")
-                                with IadsExtractor(subfolder, client) as extractor:
+                                with IadsExtractor(subfolder, client, tags={
+                                    "asset_type": asset_type, 
+                                    "asset_id": str(asset_id), 
+                                    "dataset_type": dataset_type, 
+                                    "ingest_uuid": ingest_uuid, 
+                                    "test_type": test_type
+                                }) as extractor:
                                     extractor.stream_to_nominal(ds.rid)
                                 new_hashes.add(h)
                         # Update hashes file
@@ -219,7 +230,13 @@ class NominalIngestService(win32serviceutil.ServiceFramework):
                         update_pipeline_status(pipeline_uuid, "ready")
                     else:
                         update_pipeline_status(pipeline_uuid, "running")
-                        with IadsExtractor(flight_dir, client) as extractor:
+                        with IadsExtractor(flight_dir, client, tags={
+                            "asset_type": asset_type,
+                            "asset_id": str(asset_id),
+                            "dataset_type": dataset_type,
+                            "ingest_uuid": ingest_uuid,
+                            "test_type": test_type
+                        }) as extractor:
                             extractor.stream_to_nominal(ds.rid)
                         update_pipeline_status(pipeline_uuid, "done")
                 except Exception as e:

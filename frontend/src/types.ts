@@ -13,6 +13,7 @@ export interface Pipeline {
   asset_type: string;
   asset_id: number | '';
   dataset_type: string;
+  test_type: string;
 }
 
 export const pipelineFields = [
@@ -25,4 +26,5 @@ export const pipelineFields = [
   { key: 'asset_type', label: 'Asset Type' },
   { key: 'asset_id', label: 'Asset ID' },
   { key: 'dataset_type', label: 'Dataset Type' },
+  { key: 'test_type', label: 'Test Type' },
 ];

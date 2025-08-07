@@ -11,6 +11,7 @@ export interface CreatePipelineInput {
   asset_id: number | '';
   asset_type: string;
   dataset_type: string;
+  test_type: string;
 }
 
 function generateUUID() {

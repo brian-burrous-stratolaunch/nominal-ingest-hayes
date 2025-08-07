@@ -16,6 +16,7 @@ const ModifyPipelineDialog: React.FC<Props> = ({ open, onClose, pipeline, onModi
   const [form, setForm] = useState<CreatePipelineInput>(pipeline);
   const [assetTypes, setAssetTypes] = useState<string[]>([]);
   const [datasetTypes, setDatasetTypes] = useState<string[]>([]);
+  const [testTypes, setTestTypes] = useState<string[]>([]);
   const [datasets, setDatasets] = useState<Dataset[]>([]);
   const [loading, setLoading] = useState(false);
   const [datasetsLoading, setDatasetsLoading] = useState(false);
@@ -39,6 +40,11 @@ const ModifyPipelineDialog: React.FC<Props> = ({ open, onClose, pipeline, onModi
       fetchAssetTypes().then(setAssetTypes);
       fetchDatasetTypes().then(setDatasetTypes);
     });
+    // Fetch test types
+    fetch('/api/pipelines/test_types')
+      .then(res => res.json())
+      .then(setTestTypes)
+      .catch(() => setTestTypes([]));
     setDatasetsLoading(true);
     fetchDatasets()
       .then(setDatasets)
@@ -150,6 +156,16 @@ const ModifyPipelineDialog: React.FC<Props> = ({ open, onClose, pipeline, onModi
           onInputChange={(_, value) => setForm(f => ({ ...f, dataset_type: value }))}
           renderInput={params => (
             <TextField {...params} label="Dataset Type" margin="dense" fullWidth />
+          )}
+        />
+        <Autocomplete
+          freeSolo
+          options={testTypes}
+          value={form.test_type}
+          onChange={(_, value) => setForm(f => ({ ...f, test_type: value || '' }))}
+          onInputChange={(_, value) => setForm(f => ({ ...f, test_type: value }))}
+          renderInput={params => (
+            <TextField {...params} label="Test Type" margin="dense" fullWidth />
           )}
         />
       </DialogContent>

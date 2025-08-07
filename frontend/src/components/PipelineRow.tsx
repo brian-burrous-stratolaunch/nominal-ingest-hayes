@@ -38,6 +38,7 @@ const PipelineRow: React.FC<PipelineRowProps> = ({ pipeline, anchorEl, onMenuOpe
         <CopyButton value={pipeline.asset_id !== undefined && pipeline.asset_id !== null ? String(pipeline.asset_id) : ''} />
       </Box>
       <Box sx={{ flex: 1, minWidth: 120, textAlign: 'center' }}>{pipeline.dataset_type}</Box>
+      <Box sx={{ flex: 1, minWidth: 120, textAlign: 'center' }}>{pipeline.test_type}</Box>
       {/* Menu button in its own column, not sticky, no header */}
       <Box sx={{ width: 56, flexShrink: 0, display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
         <IconButton size="small" onClick={(e) => onMenuOpen(e, pipeline.pipeline_uuid)}>
