@@ -26,6 +26,12 @@ def get_dataset_types(db: Session = Depends(get_db)):
     dataset_types = db.query(models_pipelines.Pipeline.dataset_type).distinct().all()
     return [dt[0] for dt in dataset_types if dt[0] is not None]
 
+@router.get("/test_types", response_model=List[str], dependencies=[])
+def get_test_types(db: Session = Depends(get_db)):
+    """Return all distinct test types from pipelines."""
+    test_types = db.query(models_pipelines.Pipeline.test_type).distinct().all()
+    return [tt[0] for tt in test_types if tt[0] is not None]
+
 @router.get("/", response_model=List[schemas_pipelines.PipelineOut])
 def list_pipelines(db: Session = Depends(get_db)):
     # Custom status order: running, queued, ready, done, error, then others

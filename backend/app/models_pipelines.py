@@ -28,3 +28,4 @@ class Pipeline(Base):
     asset_type = Column(String, nullable=False)
     asset_id = Column(Integer, nullable=False)
     dataset_type = Column(String, nullable=False)
+    test_type = Column(String, nullable=False)

@@ -26,6 +26,7 @@ class PipelineBase(BaseModel):
     asset_id: int
     dataset_type: str
     status_type: StatusTypeEnum
+    test_type: str
 
 class PipelineCreate(PipelineBase):
     pass
