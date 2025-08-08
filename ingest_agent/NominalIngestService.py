@@ -244,10 +244,7 @@ class NominalIngestService(win32serviceutil.ServiceFramework):
         """
         Instance method version of the ingest agent queue monitor, using win32event.WaitForSingleObject for responsive shutdown.
         """
-        import requests
         import redis
-        import nominal
-        from nominal_ingest.iads_parser.extractor import IadsExtractor
         logger = logging.getLogger("IadsExtractor.Monitor")
         redis_url = redis_url or REDIS_URL
         queue_name = queue_name or QUEUE_NAME
@@ -305,7 +302,7 @@ class NominalIngestService(win32serviceutil.ServiceFramework):
                         self._ingest_pipeline(pipeline_info, local_flight_dir, logger)
                     finally:
                         tmpdir.cleanup()
-                        
+
                 except Exception as e:
                     logger.exception("Failed to process job loop")
         except Exception as top_level_exc:
