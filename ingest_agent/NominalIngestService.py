@@ -12,6 +12,12 @@ if __name__ == '__main__':
 
 
 # Simplified logging: all logs to service.log at DEBUG level
+"""
+NominalIngestService.py
+-----------------------
+Windows service for ingesting pipeline jobs from a Redis queue, copying data locally, and streaming to Nominal.
+"""
+
 logging.basicConfig(
     filename='service.log',
     level=logging.DEBUG,
@@ -57,9 +63,33 @@ def update_pipeline_status(pipeline_uuid: str, status_type: str, api_url: Option
     except Exception as e:
         logging.getLogger("IadsExtractor.Monitor").error(f"Failed to update pipeline status for {pipeline_uuid}: {e}")
 
+
 class NominalIngestService(win32serviceutil.ServiceFramework):
+    """
+    Windows service for monitoring a Redis queue and ingesting pipeline jobs into Nominal.
+    """
 
     def _get_pipeline_info(self, pipeline_uuid: str, logger: logging.Logger) -> Optional[dict]:
+        """
+        Fetch pipeline info from the backend REST API. Retries on transient errors.
+        """
+        import requests
+        import time
+        api_url = API_URL
+        pipeline_endpoint = f"{api_url}/api/pipelines/{pipeline_uuid}"
+        max_retries = 3
+        for attempt in range(1, max_retries + 1):
+            try:
+                resp = requests.get(pipeline_endpoint, timeout=10)
+                resp.raise_for_status()
+                return resp.json()
+            except Exception as e:
+                logger.warning(f"Attempt {attempt}: Failed to fetch pipeline info for {pipeline_uuid}: {e}")
+                if attempt == max_retries:
+                    logger.exception(f"Failed to fetch pipeline info for {pipeline_uuid} after {max_retries} attempts")
+                    update_pipeline_status(pipeline_uuid, "error")
+                    return None
+                time.sleep(2 * attempt)
         import requests
         api_url = API_URL
         pipeline_endpoint = f"{api_url}/api/pipelines/{pipeline_uuid}"
@@ -73,6 +103,10 @@ class NominalIngestService(win32serviceutil.ServiceFramework):
             return None
 
     def _copy_to_local(self, source_dir: str, logger: logging.Logger) -> Optional[pathlib.Path]:
+        """
+        Copy the source directory to a local temp directory for fast access. Retries on transient errors.
+        Returns (local_flight_dir, tmpdir) or None on failure.
+        """
         import shutil
         import sys
         import tempfile
@@ -85,21 +119,32 @@ class NominalIngestService(win32serviceutil.ServiceFramework):
         else:
             code_dir = pathlib.Path(__file__).parent
         parent_dir = code_dir.parent
-        try:
-            tmpdir = tempfile.TemporaryDirectory(dir=parent_dir)
-            local_flight_dir = pathlib.Path(tmpdir.name) / flight_dir.name
-            shutil.copytree(flight_dir, local_flight_dir)
-            logger.info(f"Copied {flight_dir} to {local_flight_dir}")
-            return local_flight_dir, tmpdir
-        except Exception as e:
-            logger.exception(f"Failed to copy {flight_dir} to local temp dir")
-            return None
+        import time
+        max_retries = 3
+        for attempt in range(1, max_retries + 1):
+            try:
+                tmpdir = tempfile.TemporaryDirectory(dir=parent_dir)
+                local_flight_dir = pathlib.Path(tmpdir.name) / flight_dir.name
+                shutil.copytree(flight_dir, local_flight_dir)
+                logger.info(f"Copied {flight_dir} to {local_flight_dir}")
+                return local_flight_dir, tmpdir
+            except Exception as e:
+                logger.warning(f"Attempt {attempt}: Failed to copy {flight_dir} to local temp dir: {e}")
+                if attempt == max_retries:
+                    logger.exception(f"Failed to copy {flight_dir} to local temp dir after {max_retries} attempts")
+                    return None
+                time.sleep(2 * attempt)
 
     def _ingest_pipeline(self, pipeline_info: dict, local_flight_dir: pathlib.Path, logger: logging.Logger) -> None:
+        """
+        Ingest the pipeline data into Nominal, handling recurring and one-time jobs.
+        Updates pipeline status and logs errors as needed.
+        """
         import nominal
         from nominal_ingest.iads_parser.extractor import IadsExtractor
         import uuid
         import json as _json
+
         def hash_pfconfig_file(subfolder: pathlib.Path) -> Optional[str]:
             import hashlib
             pfconfig_path = subfolder / "pfConfig"
@@ -184,17 +229,25 @@ class NominalIngestService(win32serviceutil.ServiceFramework):
             logger.exception("Error during ingest or hash update")
             update_pipeline_status(pipeline_uuid, "error")
             return
+        
+
     _svc_name_ = "NominalIngestAgent"
     _svc_display_name_ = "Nominal Ingest Agent Service"
     _svc_description_ = "Runs the Nominal ingest agent as a Windows service."
 
     def __init__(self, args: Any):
+        """
+        Initialize the Windows service and its shutdown events.
+        """
         win32serviceutil.ServiceFramework.__init__(self, args)
         self.stop_event = win32event.CreateEvent(None, 0, 0, None)
         self._shutdown_requested = threading.Event()
         self.shutdown_event = threading.Event()
 
     def SvcStop(self) -> None:
+        """
+        Handle service stop event and signal shutdown.
+        """
         try:
             logging.info("SvcStop called")
             servicemanager.LogInfoMsg("NominalIngestAgent: Service stop requested.")
@@ -209,6 +262,9 @@ class NominalIngestService(win32serviceutil.ServiceFramework):
             raise
 
     def SvcDoRun(self) -> None:
+        """
+        Main entry point for the Windows service.
+        """
         try:
             logging.info("SvcDoRun entered")
             servicemanager.LogInfoMsg("NominalIngestAgent: Service starting.")
@@ -242,7 +298,8 @@ class NominalIngestService(win32serviceutil.ServiceFramework):
         poll_interval: int = 5
     ) -> None:
         """
-        Instance method version of the ingest agent queue monitor, using win32event.WaitForSingleObject for responsive shutdown.
+        Main ingest loop: monitors Redis queue, processes jobs, and handles shutdown.
+        Retries Redis connection on transient failures.
         """
         import redis
         logger = logging.getLogger("IadsExtractor.Monitor")
