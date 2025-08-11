@@ -12,7 +12,21 @@ This monorepo contains all code and configuration for the Nominal Ingest App pla
 
 ---
 
-## Quick Start
+## Bamboo Details
+### 0. Docker Compose
+All of the docker containers are automatically deployed by Bamboo on moj-hyperdb
+### 1. Ingest Service (inactive)
+The ingest service is not currently being deployed by Bamboo due to service mounting issues.
+When this issue is resolved, the Bamboo plan will automatically update the service, then restart it.
+
+## Restart the Ingest Agent Manually
+
+### 0. Remote into moj-util03 under Influx account
+### 1. Stop the debug mode service inside admin powershell (will already be open on machine)
+### 2. git pull
+### 3. Run "ingest_agent/dist/NominalIngestService.exe debug"
+
+## Quick Start (only if you want your own instance)
 
 ### 0. Ingest Agent (Windows Service)
 Handles ingestion of data files and parsing utilities.
