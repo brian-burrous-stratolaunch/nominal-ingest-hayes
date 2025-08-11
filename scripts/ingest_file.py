@@ -6,13 +6,13 @@ from iads_parser.extractor import IadsExtractor
 
 # --------- Variables ---------
 # Set these before running
-SOURCE_DIRECTORY = r"C:\path\to\your\source_directory"  # e.g., r"C:\Data\IADS_Flight_01"
+SOURCE_DIRECTORY = r"L:\path\to\your\source_directory"
 DATASET_RID = "ri.catalog.cerulean-staging.dataset.XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX"
-INGEST_UUID = "your-ingest-uuid"  # e.g., str(uuid.uuid4())
-ASSET_TYPE = "your-asset-type"    # e.g., "flight"
-ASSET_ID = 1                      # e.g., 123
-DATASET_TYPE = "your-dataset-type"# e.g., "telemetry"
-TEST_TYPE = "your-test-type"      # e.g., "static"
+INGEST_UUID = "your-ingest-uuid"  # e.g., str(uuid.uuid4()), generate new UUID per ingest
+ASSET_TYPE = "your-asset-type"    # e.g., "talon"
+ASSET_ID = 1                      # e.g., 2
+DATASET_TYPE = "your-dataset-type"# e.g., "MCC"
+TEST_TYPE = "your-test-type"      # e.g., "Flight"
 
 logging.basicConfig(level=logging.INFO)
 
